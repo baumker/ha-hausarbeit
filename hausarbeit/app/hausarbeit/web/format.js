@@ -41,6 +41,8 @@ export function rhythm(days) {
     : `Alle ${days} Tage`;
 }
 
+export const places = (names) => (names.length < 3 ? names.join(", ") : `${names.length} Räume`);
+
 // Wert für <input type="datetime-local"> in der Zeitzone des Geräts.
 export function inputTime(date) {
   const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60000);

@@ -171,28 +171,29 @@ export function editTask(task, state, reload, place = "") {
     h("option", { value: "own", selected: isOwn }, "Eigener Abstand in Tagen …"),
   );
 
-  const ownPlaces = [...new Set(state.tasks.map((item) => item.category))]
-    .filter((item) => item && !state.rooms.includes(item))
-    .sort((a, b) => a.localeCompare(b, "de"));
-  const newCategory = h("input", { type: "text", maxLength: 40, placeholder: "Name des Bereichs", ariaLabel: "Neuer Bereich" });
-  // Vor den Wert kommt ein Zeichen, damit ein Name nie mit den festen Einträgen verwechselt wird.
-  const options = (label, names) =>
-    names.length > 0 &&
-    h("optgroup", { label }, names.map((item) => h("option", { value: `=${item}`, selected: item === (task?.category ?? place) }, item)));
-  const category = h(
-    "select",
-    { onchange: () => toggle() },
-    h("option", { value: "" }, "Keiner"),
-    options("Räume", state.rooms),
-    options("Eigene Bereiche", ownPlaces),
-    h("option", { value: "new" }, "Neuer Bereich …"),
+  const chosen = task?.places ?? [place].filter(Boolean);
+  const names = [...new Set([...state.rooms, ...state.tasks.flatMap((item) => item.places)])];
+  const boxes = names.map((item) => h("input", { type: "checkbox", value: item, checked: chosen.includes(item) }));
+  const roomBoxes = boxes.slice(0, state.rooms.length);
+  const newPlace = h("input", { type: "text", maxLength: 100 });
+  const chips = (label, items) =>
+    items.length > 0 && h("div", {}, h("small", { className: "muted" }, label), h("div", { className: "chips" }, items.map((box) => h("label", {}, box, box.value))));
+  const allRooms = h("button", { type: "button", className: "link", onclick: () => {
+    const all = roomBoxes.every((box) => box.checked);
+    for (const box of roomBoxes) box.checked = !all;
+  } }, "Alle Räume an oder aus");
+  const places = h(
+    "fieldset",
+    { className: "field" },
+    h("legend", {}, "Räume oder Bereiche"),
+    chips("Aus Home Assistant", roomBoxes),
+    roomBoxes.length > 1 && allRooms,
+    chips("Eigene Bereiche", boxes.slice(state.rooms.length)),
   );
 
   const toggle = () => {
     own.hidden = own.disabled = rhythm.value !== "own";
     own.required = !own.hidden;
-    newCategory.hidden = newCategory.disabled = category.value !== "new";
-    newCategory.required = !newCategory.hidden;
   };
   toggle();
 
@@ -221,8 +222,8 @@ export function editTask(task, state, reload, place = "") {
       field("Wie oft?", rhythm),
       own,
       field("Üblicher Aufwand in Minuten", minutes, "Eine Minute gibt einen Punkt."),
-      field("Raum oder Bereich", category),
-      newCategory,
+      names.length > 0 && places,
+      field("Neuer Bereich", newPlace, "Für alles, was kein Raum in Home Assistant ist, etwa „Wäsche“."),
     ],
     "Speichern",
     async () => {
@@ -231,7 +232,7 @@ export function editTask(task, state, reload, place = "") {
         symbol: symbol.read(),
         effort: Number(minutes.value),
         rhythm: rhythm.value === "" ? null : Number(rhythm.value === "own" ? own.value : rhythm.value),
-        category: category.value === "new" ? newCategory.value : category.value.slice(1),
+        places: [...boxes.filter((box) => box.checked).map((box) => box.value), newPlace.value.trim()].filter(Boolean),
       });
       await reload();
     },

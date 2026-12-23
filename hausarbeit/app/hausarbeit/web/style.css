@@ -183,6 +183,7 @@ input:not([type="checkbox"]), select {
   background: var(--bg);
 }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem; }
+fieldset .link { justify-self: start; padding: 0; }
 .chips label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 0.375rem; }
 .chips label:has(:checked) { border-color: var(--accent); }
 .actions { display: flex; gap: 0.75rem; }

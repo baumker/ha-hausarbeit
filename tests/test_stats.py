@@ -153,8 +153,11 @@ class TransferTest(DataTest):
         del old["tables"]["images"], old["tables"]["settings"]
         for person in old["tables"]["persons"]:
             del person["phone"], person["reminded_on"]
-        del old["tables"]["tasks"][0]["area"]
+        del old["tables"]["places"]
+        old["tables"]["tasks"][0]["category"] = "Bad"
         self.load(old)
+        with self.db.read() as con:
+            self.assertEqual(tasks.list_tasks(con)[0]["places"], ["Bad"])
         self.assertEqual(self.persons()[KIM]["points"], 20)
 
     def test_bad_files_change_nothing(self):

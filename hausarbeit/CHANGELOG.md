@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- Eine Aufgabe kann mehrere Räume oder Bereiche haben, zum Beispiel Staubsaugen in allen Räumen.
+- Das Startset nutzt eure Räume aus Home Assistant.
+
 ## 0.7.0
 
 - Vier Karten für Dashboards: Aufgaben mit Abhaken, Level, Rangliste und Aktivität. Einrichten mit einem Knopf in den Einstellungen, ab Home Assistant 2026.11.

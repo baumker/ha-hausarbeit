@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from hausarbeit import clock, entries, tasks
+from hausarbeit import clock, entries, starter, tasks
 from hausarbeit.db import Database
 from hausarbeit.errors import Rejected
 
@@ -125,33 +125,59 @@ class TaskTest(unittest.TestCase):
         with self.db.write() as con:
             tasks.link_rooms(con, rooms)
         with self.db.read() as con:
-            row = tasks.find(con, self.bath)
-        return row["category"], row["area"]
+            return {row["name"]: row["area"] for row in con.execute("SELECT * FROM places")}
 
-    def move_to(self, category):
+    def move_to(self, *places):
         with self.db.write() as con:
-            tasks.update(con, self.bath, {"title": "Bad", "effort": 40, "category": category})
+            tasks.update(con, self.bath, {"title": "Bad", "effort": 40, "places": list(places)})
 
-    def test_task_follows_its_room(self):
-        self.move_to("bad")
-        self.assertEqual(self.link({"a1": "Bad", "a2": "Küche"}), ("Bad", "a1"))
-        self.assertEqual(self.link({"a1": "Badezimmer", "a2": "Bad"}), ("Badezimmer", "a1"))
-        self.assertEqual(self.link({"a2": "Bad"}), ("Badezimmer", None))
+    def test_task_follows_its_rooms(self):
+        self.move_to("bad", "Küche", "Wäsche")
+        self.assertEqual(self.link({"a1": "Bad", "a2": "Küche"}), {"Bad": "a1", "Küche": "a2", "Wäsche": None})
+        self.assertEqual(
+            self.link({"a1": "Badezimmer", "a2": "Bad"}), {"Badezimmer": "a1", "Bad": "a2", "Wäsche": None}
+        )
+        self.assertEqual(self.link({"a2": "Bad"}), {"Badezimmer": None, "Bad": "a2", "Wäsche": None})
+        self.assertEqual(self.task()["places"], ["Bad", "Badezimmer", "Wäsche"])
 
-    def test_changing_the_room_is_not_undone(self):
+    def test_rooms_with_the_same_new_name_are_merged(self):
+        self.move_to("Bad", "Dusche")
+        self.link({"a1": "Bad"})
+        self.assertEqual(self.link({"a1": "Dusche"}), {"Dusche": "a1"})
+
+    def test_changing_the_rooms_is_not_undone(self):
         rooms = {"a1": "Bad", "a2": "Küche"}
         self.move_to("Bad")
         self.link(rooms)
-        self.move_to("Küche")
-        self.assertEqual(self.link(rooms), ("Küche", "a2"))
-        self.move_to("Garage")
-        self.assertEqual(self.link(rooms), ("Garage", None))
-        self.move_to("")
-        self.assertEqual(self.link(rooms), ("", None))
+        self.move_to("Küche", "Garage")
+        self.assertEqual(self.link(rooms), {"Küche": "a2", "Garage": None})
+        self.move_to()
+        self.assertEqual(self.link(rooms), {})
+
+    def test_bad_places_are_rejected(self):
+        self.move_to("Bad", "bad ")
+        self.assertEqual(len(self.task()["places"]), 1)
+        for places in ("Bad", [5], [""], ["x" * 101], [str(n) for n in range(51)]):
+            with self.assertRaises(Rejected), self.db.write() as con:
+                tasks.create(con, {"title": "Neu", "effort": 5, "places": places})
+
+    def test_starter_set_uses_the_rooms(self):
+        rooms = {"a1": "Badezimmer", "a2": "Küche", "a3": "Flur"}
+        for known, everywhere, bath in (
+            (rooms, ["Badezimmer", "Flur", "Küche"], "Badezimmer"),
+            ({}, ["Wohnung"], "Bad"),
+        ):
+            with self.db.write() as con:
+                con.execute("DELETE FROM places")
+                con.execute("DELETE FROM tasks")
+                starter.add(con, known)
+                places = {task["title"]: task["places"] for task in tasks.list_tasks(con)}
+            self.assertEqual((places["Staubsaugen"], places["Bad putzen"]), (everywhere, [bath]))
+            self.assertEqual(len(places), len(starter.TASKS))
 
     def test_starter_set_only_when_empty(self):
         with self.db.write() as con:
-            self.rejected("schon", lambda: tasks.add_starter_set(con))
+            self.rejected("schon", lambda: starter.add(con, {}))
             con.execute("DELETE FROM tasks")
-            tasks.add_starter_set(con)
-            self.assertEqual(len(tasks.list_tasks(con)), len(tasks.STARTER_SET))
+            starter.add(con, {})
+            self.assertEqual(len(tasks.list_tasks(con)), len(starter.TASKS))

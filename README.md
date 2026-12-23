@@ -19,9 +19,9 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 - **Mit einem Tipp abhaken** und bei Bedarf gleich wieder rückgängig machen.
 - **Fester Rhythmus:** Jede Aufgabe ist nach so vielen Tagen wieder dran, wie ihr einstellt. Aufgaben ohne Rhythmus gelten als „bei Bedarf“.
 - **Auf einen Blick:** Die Liste zeigt zuerst, was jetzt dran ist. Ein Balken zeigt, wie frisch eine Aufgabe erledigt ist.
-- **Räume aus Home Assistant:** Ihr ordnet Aufgaben euren Räumen oder eigenen Bereichen zu und filtert danach.
+- **Räume aus Home Assistant:** Ihr ordnet Aufgaben einem oder mehreren Räumen oder eigenen Bereichen zu und filtert danach.
 - **Nachtragen:** Zeitpunkt, Dauer, Notiz und mehrere Personen lassen sich angeben.
-- **Startset:** Zwölf übliche Aufgaben für den schnellen Anfang, dazu eine Emoji-Auswahl für eigene.
+- **Startset:** Übliche Aufgaben für den schnellen Anfang, passend zu euren Räumen, dazu eine Emoji-Auswahl für eigene.
 - **Verlauf:** Jeder Eintrag lässt sich ändern, löschen und zurückholen.
 
 ### Erinnerungen aufs Handy
@@ -98,7 +98,8 @@ python3 -m unittest -v
 | `hausarbeit/app/hausarbeit/config.py` | Einstellungen aus der Umgebung |
 | `hausarbeit/app/hausarbeit/db.py` | Datenbank, Schema-Updates, Sicherung davor |
 | `hausarbeit/app/hausarbeit/persons.py` | Personen aus Home Assistant |
-| `hausarbeit/app/hausarbeit/tasks.py` | Aufgaben, Fälligkeit, Startset |
+| `hausarbeit/app/hausarbeit/tasks.py` | Aufgaben, Räume, Fälligkeit |
+| `hausarbeit/app/hausarbeit/starter.py` | Startset |
 | `hausarbeit/app/hausarbeit/entries.py` | Abhaken und Verlauf |
 | `hausarbeit/app/hausarbeit/stats.py` | Punkte, Level, Ranglisten, Auswertung |
 | `hausarbeit/app/hausarbeit/images.py` | Bilder für Stufen und Pokal |

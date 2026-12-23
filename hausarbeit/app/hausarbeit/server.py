@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, cards, clock, entries, images, settings, stats, tasks, transfer
+from . import __version__, cards, clock, entries, images, settings, starter, stats, tasks, transfer
 from .background import Background
 from .config import Config
 from .db import Database
@@ -147,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
                 case "POST /api/tasks/:id/restore":
                     tasks.set_archived(con, item, False)
                 case "POST /api/starter-set":
-                    tasks.add_starter_set(con)
+                    starter.add(con, self.rooms or {})
                 case "POST /api/entries":
                     result["id"] = entries.create(con, data, me)
                 case "PUT /api/entries/:id":

@@ -107,7 +107,8 @@ class Reminders:
                 if overdue == 1
                 else f"Seit {overdue} Tagen fällig"
             )
-            details = [text, f"{task['effort']} Min.", *([task["category"]] if task["category"] else [])]
+            places = ", ".join(task["places"]) if len(task["places"]) < 3 else f"{len(task['places'])} Räume"
+            details = [text, f"{task['effort']} Min.", *([places] if places else [])]
             button = (task["id"], f"{person['id']}:{sent}", "Erledigt")
             # Vor dem Senden merken: lieber einmal zu viel aufräumen als eine Nachricht vergessen.
             self._remember(person["id"], task["id"])

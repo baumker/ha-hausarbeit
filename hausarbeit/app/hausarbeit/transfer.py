@@ -14,7 +14,7 @@ from .errors import Rejected
 from .homeassistant import PHONE
 
 # In dieser Reihenfolge, weil spätere Tabellen auf frühere verweisen. Offene Nachrichten gehören nicht dazu.
-TABLES = ("persons", "tasks", "entries", "helpers", "settings", "images")
+TABLES = ("persons", "tasks", "places", "entries", "helpers", "settings", "images")
 MAX_BODY = 15 * 1024 * 1024  # Home Assistant reicht höchstens 16 MB durch
 SAFETY_COPY = "vor-import.json"
 

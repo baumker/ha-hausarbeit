@@ -169,7 +169,7 @@ class ReminderTest(unittest.TestCase):
 
     def test_rooms_survive_an_outage(self):
         with self.db.write() as con:
-            tasks.create(con, {"title": "Abfluss", "effort": 5, "category": "bad"})
+            tasks.create(con, {"title": "Abfluss", "effort": 5, "places": ["bad"]})
         self.work.work()
         self.assertEqual(self.work.rooms, {"a1": "Bad"})
         self.work._rooms_due = 0.0
@@ -178,7 +178,7 @@ class ReminderTest(unittest.TestCase):
             self.work.work()
         self.assertEqual(self.work.rooms, {"a1": "Bad"})
         with self.db.read() as con:
-            self.assertEqual(tasks.list_tasks(con)[0]["category"], "Bad")
+            self.assertEqual(tasks.list_tasks(con)[0]["places"], ["Bad"])
 
     def test_events_arrive_and_connection_comes_back(self):
         listener = Background(self.db, HomeAssistant(self.fake.socket_url, TOKEN))

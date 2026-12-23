@@ -15,7 +15,7 @@ Eine Aufgabe ist wieder fällig, wenn seit der letzten Erledigung so viele Tage 
 
 ## Räume
 
-Bei jeder Aufgabe wählst du einen Raum aus Home Assistant oder einen eigenen Bereich, etwa „Wäsche“. Oben in der Liste filterst du danach.
+Bei jeder Aufgabe wählst du einen oder mehrere Räume aus Home Assistant oder eigene Bereiche, etwa „Wäsche“. Oben in der Liste filterst du danach. Eine Aufgabe mit mehreren Räumen erscheint bei jedem davon, und einmal abhaken gilt für alle.
 
 - Neue und umbenannte Räume übernimmt die App von selbst.
 - Heißt ein eigener Bereich genauso wie ein Raum, verbindet die App beide.
