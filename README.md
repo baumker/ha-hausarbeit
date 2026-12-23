@@ -2,7 +2,7 @@
 
 Eine kleine App für Home Assistant: Hausarbeit abhaken, erinnert werden und mit Punkten aufsteigen.
 
-> **Stand:** Aufgaben anlegen und abhaken geht, samt Verlauf und Rückgängig. Als Nächstes kommen Erinnerungen aufs Handy, danach Punkte und Level.
+> **Stand:** Aufgaben anlegen und abhaken geht, samt Verlauf und Rückgängig. Fällige Aufgaben kommen als Erinnerung aufs Handy. Als Nächstes kommen Punkte und Level.
 
 ## Installation
 
@@ -14,7 +14,7 @@ Voraussetzung ist Home Assistant OS.
 
 ## Entwickeln
 
-Die App braucht nur Python ab 3.12, keine weiteren Pakete.
+Die App braucht Python ab 3.12 und als einziges Paket `websockets` ab Version 15 (`pip install "websockets>=15"`).
 
 ```sh
 # Starten, danach http://localhost:8099 öffnen
@@ -34,7 +34,10 @@ python3 -m unittest -v
 | `hausarbeit/app/hausarbeit/entries.py` | Abhaken und Verlauf |
 | `hausarbeit/app/hausarbeit/fields.py` | Prüfung aller Eingaben |
 | `hausarbeit/app/hausarbeit/clock.py` | Zeitpunkte und Kalendertage |
-| `hausarbeit/app/hausarbeit/homeassistant.py` | Räume aus Home Assistant |
+| `hausarbeit/app/hausarbeit/homeassistant.py` | Verbindung zu Home Assistant |
+| `hausarbeit/app/hausarbeit/background.py` | Hintergrundarbeit: Räume, Erinnerungen, Ereignisse |
+| `hausarbeit/app/hausarbeit/reminders.py` | Nachrichten aufs Handy, „Erledigt“-Knopf |
+| `hausarbeit/app/hausarbeit/settings.py` | Uhrzeit und Handys |
 | `hausarbeit/app/hausarbeit/server.py` | HTTP-Server und API |
 | `hausarbeit/app/hausarbeit/web/` | Oberfläche, ohne Build-Schritt |
 

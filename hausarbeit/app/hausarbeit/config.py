@@ -14,6 +14,7 @@ class Config:
     log_level: str = "info"
     ha_url: str = "http://supervisor/core/api"
     ha_token: str = field(default="", repr=False)
+    panel: str = ""  # Pfad der App in Home Assistant
 
     @property
     def address(self) -> str:
@@ -38,4 +39,6 @@ def load(env=os.environ) -> Config:
         log_level=str(options.get("log_level", "info")),
         ha_url=env.get("HA_URL", Config.ha_url),
         ha_token=env.get("SUPERVISOR_TOKEN", ""),
+        # Der Rechnername der App ist ihre Kennung, und unter der steht sie in der Seitenleiste.
+        panel="/" + env["HOSTNAME"].replace("-", "_") if "-" in env.get("HOSTNAME", "") else "",
     )

@@ -6,7 +6,7 @@ const dialog = document.querySelector("#dialog");
 let trigger;
 
 // Ein Formular im Dialog. submit() liefert erst true, wenn gespeichert wurde.
-function openForm(title, fields, submitLabel, submit, extra) {
+export function openForm(title, fields, submitLabel, submit, extra) {
   const error = h("p", { className: "error", role: "alert" });
   const save = h("button", { type: "submit", className: "primary" }, submitLabel);
   const form = h(
@@ -40,7 +40,7 @@ function openForm(title, fields, submitLabel, submit, extra) {
 // Die Liste wird nach dem Speichern neu aufgebaut, darum wird das Element über seine id wiedergefunden.
 export const restoreFocus = () => trigger && document.getElementById(trigger)?.focus();
 
-const field = (label, input, hint) =>
+export const field = (label, input, hint) =>
   h("label", { className: "field" }, h("span", {}, label), input, hint && h("small", {}, hint));
 
 const minutesInput = (value) =>

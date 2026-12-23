@@ -7,7 +7,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, entries, tasks
+from . import __version__, entries, settings, tasks
+from .background import Background
 from .config import Config
 from .db import Database
 from .errors import Rejected
@@ -24,7 +25,7 @@ STATIC = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     **{
         f"/{name}": (name, "text/javascript; charset=utf-8")
-        for name in ("app.js", "api.js", "dialogs.js", "dom.js", "format.js", "history.js", "tasks.js")
+        for name in ("app.js", "api.js", "dialogs.js", "dom.js", "format.js", "history.js", "settings.js", "tasks.js")
     },
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
@@ -43,10 +44,10 @@ def header_text(value: str | None) -> str:
 class App(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, config: Config, db: Database, address: str):
+    def __init__(self, config: Config, db: Database, address: str, background: Background | None = None):
         self.config = config
         self.db = db
-        self.rooms: dict[str, str] | None = None  # erst nach dem ersten Abgleich bekannt
+        self.background = background
         super().__init__((address, config.port), Handler)
 
 
@@ -86,6 +87,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"status": "ok"})
         elif path == "/api/state":
             self.send_json(self.state())
+        elif path == "/api/settings":
+            self.person()
+            self.send_json(self.settings())
         elif path == "/api/entries":
             self.send_json(self.history(query))
         elif path in STATIC:
@@ -101,6 +105,9 @@ class Handler(BaseHTTPRequestHandler):
         number = re.search(r"/([0-9]{1,18})(?=/|$)", path)
         item = int(number[1]) if number else 0
         route = f"{self.command} {path.replace(number[0], '/:id', 1) if number else path}"
+        if route == "POST /api/persons/:id/test":
+            self.send_test(item)
+            return self.send_json({})
         result = {}
         with self.server.db.write() as con:
             match route:
@@ -122,10 +129,14 @@ class Handler(BaseHTTPRequestHandler):
                     entries.set_removed(con, item, True)
                 case "POST /api/entries/:id/restore":
                     entries.set_removed(con, item, False)
+                case "PUT /api/settings":
+                    settings.save(con, data)
                 case _:
                     raise Rejected("Nicht gefunden", 404)
-            if self.server.rooms is not None:
-                tasks.link_rooms(con, self.server.rooms)
+            if self.rooms is not None:
+                tasks.link_rooms(con, self.rooms)
+        if self.server.background:
+            self.server.background.wake()
         self.send_json(result)
 
     def read_json(self) -> dict:
@@ -158,6 +169,31 @@ class Handler(BaseHTTPRequestHandler):
         with self.server.db.read() as con:
             return entries.history(con, removed=query.get("removed") == ["1"], before=before)
 
+    @property
+    def rooms(self) -> dict[str, str] | None:
+        return self.server.background and self.server.background.rooms
+
+    def settings(self) -> dict:
+        background = self.server.background
+        phones = None
+        if background:
+            try:
+                phones = background.ha.phones()
+            except OSError as error:
+                log.warning("Handys konnten nicht gelesen werden: %s", error)
+        with self.server.db.read() as con:
+            return {
+                **settings.load(con),
+                "available": phones,  # None heißt: Home Assistant ist nicht erreichbar
+                "connected": bool(background and background.connected),
+                "persons": list_persons(con),
+            }
+
+    def send_test(self, person_id: int):
+        if not self.server.background:
+            raise Rejected("Keine Verbindung zu Home Assistant", 502)
+        self.server.background.reminders.test(person_id)
+
     def allowed(self) -> bool:
         return self.server.config.dev or self.client_address[0] == INGRESS_IP
 
@@ -177,7 +213,7 @@ class Handler(BaseHTTPRequestHandler):
                 "version": __version__,
                 "me": me,
                 "persons": list_persons(con),
-                "rooms": sorted((self.server.rooms or {}).values(), key=str.casefold),
+                "rooms": sorted((self.rooms or {}).values(), key=str.casefold),
                 "tasks": tasks.list_tasks(con),
             }
 

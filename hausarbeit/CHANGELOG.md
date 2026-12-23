@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Tägliche Erinnerung aufs Handy zu einer festen Uhrzeit, auf Wunsch erst, wenn die Person zu Hause ist.
+- „Erledigt“-Knopf in der Nachricht. Ist eine Aufgabe erledigt, verschwindet die Nachricht auf allen Handys.
+- Einstellungen mit einem Handy pro Person und Testnachricht.
+- Geänderte Räume übernimmt die App sofort.
+
 ## 0.3.0
 
 - Aufgaben gehören zu Räumen aus Home Assistant oder zu eigenen Bereichen. Umbenannte Räume übernimmt die App.

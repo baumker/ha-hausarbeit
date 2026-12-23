@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
   pull_request:
 
 permissions:
@@ -14,7 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Tests
-        run: python3 -m unittest -v
+        run: |
+          pip install --break-system-packages "websockets>=15"
+          python3 -m unittest -v
       - name: Image bauen
         run: docker build -t hausarbeit hausarbeit
       - name: Tests mit dem Python aus dem Image

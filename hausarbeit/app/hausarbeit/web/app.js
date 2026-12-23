@@ -2,6 +2,7 @@ import { api } from "./api.js";
 import { editEntry, editTask, openTask, restoreFocus } from "./dialogs.js";
 import { showToast } from "./dom.js";
 import { renderHistory } from "./history.js";
+import { openSettings } from "./settings.js";
 import { placesOf, renderTasks } from "./tasks.js";
 
 const view = document.querySelector("#view");
@@ -33,6 +34,7 @@ async function reload() {
   if (tab === "history") history = { ...history, ...(await api("GET", historyPath())) };
   document.querySelector("#version").textContent = `Version ${state.version}`;
   document.querySelector("#add").hidden = false;
+  document.querySelector("#settings").hidden = false;
   render();
 }
 
@@ -102,6 +104,7 @@ const historyActions = {
 };
 
 document.querySelector("#add").addEventListener("click", taskActions.add);
+document.querySelector("#settings").addEventListener("click", guarded(openSettings));
 dialog.addEventListener("close", restoreFocus);
 for (const button of tabs) {
   button.addEventListener("click", guarded(async () => {

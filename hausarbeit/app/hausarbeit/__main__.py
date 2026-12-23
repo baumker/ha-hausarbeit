@@ -3,8 +3,9 @@ import signal
 import threading
 
 from . import __version__, config
+from .background import Background
 from .db import Database
-from .homeassistant import RoomSync
+from .homeassistant import HomeAssistant
 from .server import App
 
 
@@ -14,11 +15,15 @@ def main():
         level=getattr(logging, settings.log_level.upper(), logging.INFO),
         format="%(asctime)s %(levelname)s %(message)s",
     )
-    app = App(settings, Database(settings.db_path), settings.address)
+    db = Database(settings.db_path)
+    background = None
+    if settings.ha_token:
+        background = Background(db, HomeAssistant(settings.ha_url, settings.ha_token), settings.panel)
+    app = App(settings, db, settings.address, background)
     # shutdown() wartet auf serve_forever() und muss deshalb in einem eigenen Thread laufen.
     signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=app.shutdown).start())
-    if settings.ha_token:
-        RoomSync(app).start()
+    if background:
+        background.start()
     logging.info("Hausarbeit %s läuft auf Port %s", __version__, settings.port)
     try:
         app.serve_forever()

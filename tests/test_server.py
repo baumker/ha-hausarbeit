@@ -9,8 +9,12 @@ from pathlib import Path
 from unittest import mock
 
 from hausarbeit import server
+from hausarbeit.background import Background
 from hausarbeit.config import Config
 from hausarbeit.db import Database
+from hausarbeit.homeassistant import HomeAssistant
+
+from .fake_ha import TOKEN, FakeHomeAssistant
 
 
 class ServerTest(unittest.TestCase):
@@ -109,6 +113,24 @@ class ServerTest(unittest.TestCase):
         self.assertEqual([item["id"] for item in removed], [entry["id"]])
         self.assertEqual(self.call("POST", f"/api/entries/{entry['id']}/restore")[0], 200)
         self.assertEqual(len(self.call("GET", "/api/entries")[1]["entries"]), 1)
+
+    def test_settings_and_test_message(self):
+        choice = {"reminder_time": "19:30", "only_home": False, "phones": {"1": "mobile_app_kim"}}
+        self.assertIsNone(self.call("GET", "/api/settings")[1]["available"])
+        self.assertEqual(self.call("POST", "/api/persons/1/test")[0], 502)
+        fake = FakeHomeAssistant()
+        self.addCleanup(fake.close)
+        self.app.background = Background(self.app.db, HomeAssistant(fake.url, TOKEN))
+        self.assertEqual(self.call("POST", "/api/persons/1/test")[0], 400)
+        self.assertEqual(self.call("PUT", "/api/settings", choice)[0], 200)
+        saved = self.call("GET", "/api/settings")[1]
+        self.assertEqual({name: saved[name] for name in choice}, choice)
+        self.assertEqual(saved["available"], ["mobile_app_alex", "mobile_app_kim"])
+        self.assertEqual(self.call("POST", "/api/persons/1/test")[0], 200)
+        self.assertEqual(fake.take()[0][1]["data"]["actions"][0]["action"], "HAUSARBEIT:test:1")
+        fake.down = True
+        self.assertEqual(self.call("POST", "/api/persons/1/test")[0], 502)
+        self.assertEqual(self.get("/api/settings")[0], 401)
 
     def test_changes_need_json(self):
         # So kann keine fremde Webseite über ein einfaches Formular etwas ändern.

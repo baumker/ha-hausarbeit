@@ -1,6 +1,6 @@
 FROM ghcr.io/home-assistant/base:3.24
 
-RUN apk add --no-cache python3 tzdata
+RUN apk add --no-cache python3 py3-websockets tzdata
 
 COPY app /app
 WORKDIR /app

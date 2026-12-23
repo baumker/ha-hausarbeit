@@ -27,13 +27,13 @@ class DatabaseTest(unittest.TestCase):
 
     def test_reopening_keeps_data(self):
         with Database(self.path).write() as con:
-            con.execute("INSERT INTO persons VALUES (1, 'u1', 'Kim', 1, ?)", (NOW,))
+            con.execute("INSERT INTO persons (id, ha_id, name, color, joined_at) VALUES (1, 'u1', 'Kim', 1, ?)", (NOW,))
         with Database(self.path).read() as con:
             self.assertEqual(con.execute("SELECT name FROM persons").fetchone()[0], "Kim")
 
     def test_update_makes_backup_first(self):
         with Database(self.path).write() as con:
-            con.execute("INSERT INTO persons VALUES (1, 'u1', 'Kim', 1, ?)", (NOW,))
+            con.execute("INSERT INTO persons (id, ha_id, name, color, joined_at) VALUES (1, 'u1', 'Kim', 1, ?)", (NOW,))
         old = len(MIGRATIONS)
         Database(self.path, [*MIGRATIONS, "DELETE FROM persons;"])
         self.assertEqual(self.version(), old + 1)
@@ -57,7 +57,7 @@ class DatabaseTest(unittest.TestCase):
     def test_entry_and_helpers_are_saved_together(self):
         db = Database(self.path)
         with db.write() as con:
-            con.execute("INSERT INTO persons VALUES (1, 'u1', 'Kim', 1, ?)", (NOW,))
+            con.execute("INSERT INTO persons (id, ha_id, name, color, joined_at) VALUES (1, 'u1', 'Kim', 1, ?)", (NOW,))
             task = tasks.create(con, {"title": "Bad", "effort": 5})
         with self.assertRaises(sqlite3.IntegrityError), db.write() as con:
             entry = entries.create(con, {"task": task}, me=1)

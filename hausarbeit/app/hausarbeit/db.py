@@ -50,6 +50,17 @@ MIGRATIONS = [
     """,
     # Kennung des Raums in Home Assistant. category ist dann sein Name, sonst ein eigener Bereich.
     "ALTER TABLE tasks ADD COLUMN area TEXT;",
+    """
+    ALTER TABLE persons ADD COLUMN phone TEXT;
+    ALTER TABLE persons ADD COLUMN reminded_on TEXT;
+    CREATE TABLE settings (name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+    -- Nachrichten, die gerade auf einem Handy stehen können. task 0 ist die Sammelnachricht.
+    CREATE TABLE reminders (
+      person INTEGER NOT NULL REFERENCES persons,
+      task INTEGER NOT NULL,
+      PRIMARY KEY (person, task)
+    ) WITHOUT ROWID;
+    """,
 ]
 
 

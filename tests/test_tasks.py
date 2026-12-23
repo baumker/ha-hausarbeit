@@ -39,7 +39,8 @@ class TaskTest(unittest.TestCase):
         time.tzset()
         with self.db.write() as con:
             con.executemany(
-                "INSERT INTO persons VALUES (?, ?, ?, 1, ?)", [(1, "u1", "Kim", "x"), (2, "u2", "Alex", "x")]
+                "INSERT INTO persons (id, ha_id, name, color, joined_at) VALUES (?, ?, ?, 1, ?)",
+                [(1, "u1", "Kim", "x"), (2, "u2", "Alex", "x")],
             )
             self.bath = tasks.create(con, {"title": "Bad", "effort": 40, "rhythm": 7})
 
