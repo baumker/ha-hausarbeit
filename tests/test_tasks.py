@@ -120,6 +120,34 @@ class TaskTest(unittest.TestCase):
         self.assertFalse(second["more"])
         self.assertEqual(sorted(e["id"] for e in first["entries"] + second["entries"]), sorted(ids))
 
+    def link(self, rooms):
+        with self.db.write() as con:
+            tasks.link_rooms(con, rooms)
+        with self.db.read() as con:
+            row = tasks.find(con, self.bath)
+        return row["category"], row["area"]
+
+    def move_to(self, category):
+        with self.db.write() as con:
+            tasks.update(con, self.bath, {"title": "Bad", "effort": 40, "category": category})
+
+    def test_task_follows_its_room(self):
+        self.move_to("bad")
+        self.assertEqual(self.link({"a1": "Bad", "a2": "Küche"}), ("Bad", "a1"))
+        self.assertEqual(self.link({"a1": "Badezimmer", "a2": "Bad"}), ("Badezimmer", "a1"))
+        self.assertEqual(self.link({"a2": "Bad"}), ("Badezimmer", None))
+
+    def test_changing_the_room_is_not_undone(self):
+        rooms = {"a1": "Bad", "a2": "Küche"}
+        self.move_to("Bad")
+        self.link(rooms)
+        self.move_to("Küche")
+        self.assertEqual(self.link(rooms), ("Küche", "a2"))
+        self.move_to("Garage")
+        self.assertEqual(self.link(rooms), ("Garage", None))
+        self.move_to("")
+        self.assertEqual(self.link(rooms), ("", None))
+
     def test_starter_set_only_when_empty(self):
         with self.db.write() as con:
             self.rejected("schon", lambda: tasks.add_starter_set(con))

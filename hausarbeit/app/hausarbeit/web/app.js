@@ -2,7 +2,7 @@ import { api } from "./api.js";
 import { editEntry, editTask, openTask, restoreFocus } from "./dialogs.js";
 import { showToast } from "./dom.js";
 import { renderHistory } from "./history.js";
-import { renderTasks } from "./tasks.js";
+import { placesOf, renderTasks } from "./tasks.js";
 
 const view = document.querySelector("#view");
 const dialog = document.querySelector("#dialog");
@@ -10,14 +10,18 @@ const tabs = [...document.querySelectorAll("nav button")];
 
 let state;
 let tab = "tasks";
+let place = "";
 let history = { entries: [], more: false, removed: false };
 
 const historyPath = (before) =>
   `entries?removed=${history.removed ? 1 : 0}${before ? `&before=${encodeURIComponent(`${before.finished_at}_${before.id}`)}` : ""}`;
 
 function render() {
-  const content = tab === "tasks" ? renderTasks(state, taskActions) : renderHistory(history, state, historyActions);
+  // Den gewählten Raum kann es nicht mehr geben, wenn seine letzte Aufgabe umgezogen ist.
+  if (!placesOf(state).includes(place)) place = "";
+  const content = tab === "tasks" ? renderTasks(state, place, taskActions) : renderHistory(history, state, historyActions);
   view.replaceChildren(...content.filter(Boolean));
+  view.querySelector('.places [aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" });
   for (const button of tabs) {
     if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
@@ -54,7 +58,12 @@ async function announceDone(task, { id }) {
 
 const taskActions = {
   open: (task) => openTask(task, state, { reload, onDone: announceDone }),
-  add: () => editTask(null, state, reload),
+  add: () => editTask(null, state, reload, tab === "tasks" ? place : ""),
+  choosePlace: (name) => {
+    place = name;
+    render();
+    document.getElementById(`place-${name}`)?.focus({ preventScroll: true });
+  },
   complete: async (task, button) => {
     button.disabled = true;
     try {

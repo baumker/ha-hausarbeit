@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Aufgaben gehören zu Räumen aus Home Assistant oder zu eigenen Bereichen. Umbenannte Räume übernimmt die App.
+- Die Aufgabenliste lässt sich nach Raum filtern.
+- Symbole lassen sich aus einer Auswahl antippen, eigene Emojis gehen weiterhin.
+
 ## 0.2.1
 
 - Untätige Verbindungen werden nach 30 Sekunden getrennt.

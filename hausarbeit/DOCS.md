@@ -13,6 +13,14 @@ Alle, die mitmachen, öffnen die App einmal mit dem eigenen Benutzer. Danach ste
 
 Eine Aufgabe ist wieder fällig, wenn seit der letzten Erledigung so viele Tage vergangen sind, wie der Rhythmus vorgibt. Neue Aufgaben sind sofort fällig.
 
+## Räume
+
+Bei jeder Aufgabe wählst du einen Raum aus Home Assistant oder einen eigenen Bereich, etwa „Wäsche“. Oben in der Liste filterst du danach.
+
+- Neue und umbenannte Räume übernimmt die App nach spätestens fünf Minuten.
+- Heißt ein eigener Bereich genauso wie ein Raum, verbindet die App beide.
+- Löschst du einen Raum in Home Assistant, bleibt sein Name in der App als eigener Bereich stehen.
+
 ## Konfiguration
 
 | Option | Standard | Bedeutung |

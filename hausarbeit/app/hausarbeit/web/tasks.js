@@ -16,6 +16,11 @@ function condition(task) {
   );
 }
 
+export function placesOf(state) {
+  return [...new Set(state.tasks.filter((task) => !task.archived && task.category).map((task) => task.category))]
+    .sort((a, b) => a.localeCompare(b, "de"));
+}
+
 function row(task, { open, complete }) {
   const late = task.due_in !== null && task.due_in <= 0;
   return h(
@@ -46,8 +51,15 @@ function row(task, { open, complete }) {
   );
 }
 
-export function renderTasks(state, actions) {
-  const active = state.tasks.filter((task) => !task.archived);
+function placeFilter(places, place, choose) {
+  const button = (name, label) =>
+    h("button", { type: "button", id: `place-${name}`, ariaPressed: String(name === place), onclick: () => choose(name) }, label);
+  return h("div", { className: "places", role: "group", ariaLabel: "Nach Raum filtern" }, button("", "Alle"), places.map((name) => button(name, name)));
+}
+
+export function renderTasks(state, place, actions) {
+  const places = placesOf(state);
+  const active = state.tasks.filter((task) => !task.archived && (!place || task.category === place));
   const archived = state.tasks.filter((task) => task.archived);
   if (!state.tasks.length) {
     return [
@@ -69,6 +81,7 @@ export function renderTasks(state, actions) {
     ["Bei Bedarf", active.filter((task) => task.due_in === null)],
   ];
   return [
+    places.length > 1 && placeFilter(places, place, actions.choosePlace),
     !groups[0][1].length && h("p", { className: "clear" }, "Gerade ist nichts fällig."),
     groups
       .filter(([, tasks]) => tasks.length)

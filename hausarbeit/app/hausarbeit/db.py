@@ -48,6 +48,8 @@ MIGRATIONS = [
       PRIMARY KEY (entry, person)
     ) WITHOUT ROWID;
     """,
+    # Kennung des Raums in Home Assistant. category ist dann sein Name, sonst ein eigener Bereich.
+    "ALTER TABLE tasks ADD COLUMN area TEXT;",
 ]
 
 

@@ -2,7 +2,7 @@
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -12,6 +12,8 @@ class Config:
     port: int = 8099
     dev: bool = False
     log_level: str = "info"
+    ha_url: str = "http://supervisor/core/api"
+    ha_token: str = field(default="", repr=False)
 
     @property
     def address(self) -> str:
@@ -34,4 +36,6 @@ def load(env=os.environ) -> Config:
         port=int(env.get("PORT", "8099")),
         dev=env.get("HAUSARBEIT_DEV") == "1",
         log_level=str(options.get("log_level", "info")),
+        ha_url=env.get("HA_URL", Config.ha_url),
+        ha_token=env.get("SUPERVISOR_TOKEN", ""),
     )

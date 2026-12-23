@@ -118,11 +118,44 @@ export function editEntry(entry, state, reload) {
   );
 }
 
+const SYMBOLS = [
+  "🧹", "🧽", "🧼", "🪣", "🫧", "🧴", "🪶", "🧻",
+  "🛁", "🚿", "🚽", "🪥", "🪞", "🧖", "🛏️", "🛋️",
+  "🍽️", "🍳", "🥘", "🧊", "☕", "🔥", "🚰", "🥫",
+  "🧺", "👕", "🧦", "👟", "🪡", "🪟", "🚪", "🪜",
+  "🗑️", "♻️", "📦", "🍾", "🛒", "📬", "🧾", "🔑",
+  "🪴", "🌱", "🍂", "❄️", "🐈", "🐕", "🐟", "🧸",
+  "🚗", "🚲", "🔧", "💡", "🔋", "🤖", "🖥️", "📚",
+];
+
+// Zugeklappt steht nur das aktuelle Symbol da. Eigene Emojis gehen weiter über die Tastatur.
+function symbolPicker(value) {
+  const input = h("input", { type: "text", maxLength: 16, value, placeholder: "Emoji", ariaLabel: "Eigenes Emoji" });
+  const current = h("span", { className: "icon" });
+  const buttons = SYMBOLS.map((symbol) =>
+    h("button", { type: "button", onclick: () => { input.value = symbol; update(); picker.open = false; picker.firstChild.focus(); } }, symbol));
+  const picker = h(
+    "details",
+    { className: "symbols" },
+    h("summary", {}, "Symbol ", current),
+    h("div", { className: "grid" }, buttons),
+    h("label", { className: "field" }, h("span", {}, "Oder ein eigenes Emoji"), input),
+  );
+  const update = () => {
+    current.textContent = input.value.trim() || "auswählen";
+    for (const button of buttons) button.setAttribute("aria-pressed", button.textContent === input.value.trim());
+  };
+  input.addEventListener("input", update);
+  update();
+  return { element: picker, read: () => input.value };
+}
+
 const RHYTHMS = [1, 2, 3, 4, 7, 14, 30, 90, 180, 365];
 
-export function editTask(task, state, reload) {
+// place ist der Raum, nach dem die Liste gerade gefiltert ist.
+export function editTask(task, state, reload, place = "") {
   const name = h("input", { type: "text", required: true, maxLength: 80, value: task?.title ?? "" });
-  const icon = h("input", { type: "text", maxLength: 16, value: task?.symbol ?? "", placeholder: "🧹" });
+  const symbol = symbolPicker(task?.symbol ?? "");
   const minutes = minutesInput(task?.effort ?? 15);
 
   const own = h("input", {
@@ -138,15 +171,21 @@ export function editTask(task, state, reload) {
     h("option", { value: "own", selected: isOwn }, "Eigener Abstand in Tagen …"),
   );
 
-  const categories = [...new Set(state.tasks.map((item) => item.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
-  const newCategory = h("input", { type: "text", maxLength: 40, placeholder: "Name der Kategorie", ariaLabel: "Neue Kategorie" });
-  // Vor den Wert kommt ein Zeichen, damit eine Kategorie nie mit den festen Einträgen verwechselt wird.
+  const ownPlaces = [...new Set(state.tasks.map((item) => item.category))]
+    .filter((item) => item && !state.rooms.includes(item))
+    .sort((a, b) => a.localeCompare(b, "de"));
+  const newCategory = h("input", { type: "text", maxLength: 40, placeholder: "Name des Bereichs", ariaLabel: "Neuer Bereich" });
+  // Vor den Wert kommt ein Zeichen, damit ein Name nie mit den festen Einträgen verwechselt wird.
+  const options = (label, names) =>
+    names.length > 0 &&
+    h("optgroup", { label }, names.map((item) => h("option", { value: `=${item}`, selected: item === (task?.category ?? place) }, item)));
   const category = h(
     "select",
     { onchange: () => toggle() },
-    h("option", { value: "" }, "Keine"),
-    categories.map((item) => h("option", { value: `=${item}`, selected: item === task?.category }, item)),
-    h("option", { value: "new" }, "Neue Kategorie …"),
+    h("option", { value: "" }, "Keiner"),
+    options("Räume", state.rooms),
+    options("Eigene Bereiche", ownPlaces),
+    h("option", { value: "new" }, "Neuer Bereich …"),
   );
 
   const toggle = () => {
@@ -177,18 +216,19 @@ export function editTask(task, state, reload) {
   openForm(
     task ? "Aufgabe bearbeiten" : "Neue Aufgabe",
     [
-      h("div", { className: "row" }, field("Name", name), h("div", { className: "narrow" }, field("Symbol", icon))),
+      field("Name", name),
+      symbol.element,
       field("Wie oft?", rhythm),
       own,
       field("Üblicher Aufwand in Minuten", minutes, "Eine Minute gibt einen Punkt."),
-      field("Kategorie", category),
+      field("Raum oder Bereich", category),
       newCategory,
     ],
     "Speichern",
     async () => {
       await api(task ? "PUT" : "POST", task ? `tasks/${task.id}` : "tasks", {
         title: name.value,
-        symbol: icon.value,
+        symbol: symbol.read(),
         effort: Number(minutes.value),
         rhythm: rhythm.value === "" ? null : Number(rhythm.value === "own" ? own.value : rhythm.value),
         category: category.value === "new" ? newCategory.value : category.value.slice(1),

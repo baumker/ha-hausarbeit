@@ -46,6 +46,7 @@ class App(ThreadingHTTPServer):
     def __init__(self, config: Config, db: Database, address: str):
         self.config = config
         self.db = db
+        self.rooms: dict[str, str] | None = None  # erst nach dem ersten Abgleich bekannt
         super().__init__((address, config.port), Handler)
 
 
@@ -123,6 +124,8 @@ class Handler(BaseHTTPRequestHandler):
                     entries.set_removed(con, item, False)
                 case _:
                     raise Rejected("Nicht gefunden", 404)
+            if self.server.rooms is not None:
+                tasks.link_rooms(con, self.server.rooms)
         self.send_json(result)
 
     def read_json(self) -> dict:
@@ -174,6 +177,7 @@ class Handler(BaseHTTPRequestHandler):
                 "version": __version__,
                 "me": me,
                 "persons": list_persons(con),
+                "rooms": sorted((self.server.rooms or {}).values(), key=str.casefold),
                 "tasks": tasks.list_tasks(con),
             }
 

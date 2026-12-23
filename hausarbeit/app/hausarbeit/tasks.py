@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from . import clock, fields
 from .errors import Rejected
 
-# Titel, Symbol, Kategorie, Minuten, Rhythmus in Tagen (None = bei Bedarf)
+# Titel, Symbol, Raum oder Bereich, Minuten, Rhythmus in Tagen (None = bei Bedarf)
 STARTER_SET = [
     ("Abwaschen", "🍽️", "Küche", 15, 1),
     ("Küche wischen", "🧽", "Küche", 15, 7),
@@ -51,7 +51,8 @@ def create(con, data: dict) -> int:
 def update(con, task_id: int, data: dict):
     find(con, task_id)
     con.execute(
-        "UPDATE tasks SET title = :title, symbol = :symbol, category = :category, effort = :effort, rhythm = :rhythm"
+        "UPDATE tasks SET title = :title, symbol = :symbol, effort = :effort, rhythm = :rhythm,"
+        " category = :category, area = CASE WHEN category = :category THEN area END"
         " WHERE id = :id",
         {**_check(data), "id": task_id},
     )
@@ -63,6 +64,17 @@ def set_archived(con, task_id: int, archived: bool):
     con.execute(
         "UPDATE tasks SET archived_at = ? WHERE id = ?", (clock.to_text(clock.now()) if archived else None, task_id)
     )
+
+
+def link_rooms(con, rooms: dict[str, str]):
+    """Verbindet Aufgaben mit gleichnamigen Räumen und übernimmt neue Raumnamen aus Home Assistant."""
+    by_name = {name.casefold(): area for area, name in rooms.items()}
+    for task in con.execute("SELECT id, category, area FROM tasks").fetchall():
+        area = task["area"] if task["area"] in rooms else by_name.get(task["category"].casefold())
+        # Gibt es den Raum nicht mehr, bleibt sein Name als eigener Bereich stehen.
+        category = rooms.get(area, task["category"])
+        if (category, area) != (task["category"], task["area"]):
+            con.execute("UPDATE tasks SET category = ?, area = ? WHERE id = ?", (category, area, task["id"]))
 
 
 def add_starter_set(con):
@@ -97,7 +109,7 @@ def _check(data: dict) -> dict:
     return {
         "title": fields.text(data, "title", "Name", 80, required=True),
         "symbol": fields.text(data, "symbol", "Symbol", 16),
-        "category": fields.text(data, "category", "Kategorie", 40),
+        "category": fields.text(data, "category", "Raum oder Bereich", 100),
         "effort": fields.whole_number(data.get("effort"), "Aufwand", 1, fields.MAX_MINUTES),
         "rhythm": rhythm,
     }

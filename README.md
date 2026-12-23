@@ -34,6 +34,7 @@ python3 -m unittest -v
 | `hausarbeit/app/hausarbeit/entries.py` | Abhaken und Verlauf |
 | `hausarbeit/app/hausarbeit/fields.py` | Prüfung aller Eingaben |
 | `hausarbeit/app/hausarbeit/clock.py` | Zeitpunkte und Kalendertage |
+| `hausarbeit/app/hausarbeit/homeassistant.py` | Räume aus Home Assistant |
 | `hausarbeit/app/hausarbeit/server.py` | HTTP-Server und API |
 | `hausarbeit/app/hausarbeit/web/` | Oberfläche, ohne Build-Schritt |
 
