@@ -21,7 +21,8 @@ jobs:
         run: docker run --rm -v "$PWD:/repo:ro" -w /repo -e PYTHONDONTWRITEBYTECODE=1 --entrypoint python3 hausarbeit -m unittest
       - name: App im Image starten und sauber beenden
         run: |
-          docker run -d --name app -e HAUSARBEIT_DEV=1 -p 8099:8099 hausarbeit
+          # Im Entwicklungsmodus lauscht die App nur auf 127.0.0.1, darum das Netz des Runners.
+          docker run -d --name app -e HAUSARBEIT_DEV=1 --network host hausarbeit
           curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8099/api/state
           docker stop --time 20 app
           docker logs app 2>&1 | tee app.log

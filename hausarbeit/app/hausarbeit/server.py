@@ -43,7 +43,7 @@ def header_text(value: str | None) -> str:
 class App(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, config: Config, db: Database, address: str = "0.0.0.0"):  # noqa: S104
+    def __init__(self, config: Config, db: Database, address: str):
         self.config = config
         self.db = db
         super().__init__((address, config.port), Handler)
@@ -53,6 +53,7 @@ class Handler(BaseHTTPRequestHandler):
     server: App
     server_version = "Hausarbeit"
     sys_version = ""
+    timeout = 30  # Sekunden, danach wird eine untätige Verbindung getrennt
 
     def log_message(self, format, *args):  # noqa: A002
         log.debug("%s %s", self.address_string(), format % args)
@@ -136,6 +137,8 @@ class Handler(BaseHTTPRequestHandler):
             raise Rejected("Anfrage ist zu groß oder ohne gültige Länge", 413)
         try:
             data = json.loads(self.rfile.read(length))
+        except TimeoutError:
+            raise Rejected("Die Anfrage kam nicht vollständig an", 408) from None
         except ValueError:
             data = None
         if not isinstance(data, dict):

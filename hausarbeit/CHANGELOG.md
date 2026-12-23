@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Untätige Verbindungen werden nach 30 Sekunden getrennt.
+- Im Entwicklungsmodus ist die App nur noch am eigenen Rechner erreichbar.
+
 ## 0.2.0
 
 - Aufgaben anlegen, bearbeiten und archivieren, auf Wunsch mit einem Startset.

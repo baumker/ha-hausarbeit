@@ -1,4 +1,5 @@
 import json
+import socket
 import tempfile
 import threading
 import unittest
@@ -71,6 +72,19 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(self.get("/")[0], 403)
             self.assertEqual(self.get("/api/state", {"X-Remote-User-Id": "u1"})[0], 403)
             self.assertEqual(self.get("/health")[0], 200)
+
+    def test_idle_connections_are_closed(self):
+        unfinished = b"POST /api/tasks HTTP/1.0\r\nContent-Type: application/json\r\nContent-Length: 9\r\n\r\n{"
+        with mock.patch.object(server.Handler, "timeout", 0.2):
+            for sent, answer in ((b"", b""), (unfinished, b" 408 ")):
+                with socket.create_connection(("127.0.0.1", self.app.server_port), timeout=5) as connection:
+                    connection.sendall(sent)
+                    with connection.makefile("rb") as reply:
+                        self.assertIn(answer, reply.readline())
+
+    def test_development_mode_stays_on_this_computer(self):
+        self.assertEqual(Config(Path("."), dev=True).address, "127.0.0.1")
+        self.assertEqual(Config(Path(".")).address, "0.0.0.0")
 
     def test_web_files_are_served_and_nothing_else(self):
         for path in ("/", "//", "/app.js", "/dialogs.js", "/style.css"):
