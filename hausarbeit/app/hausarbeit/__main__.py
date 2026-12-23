@@ -13,7 +13,7 @@ def main():
         level=getattr(logging, settings.log_level.upper(), logging.INFO),
         format="%(asctime)s %(levelname)s %(message)s",
     )
-    app = App(settings, Database(settings.db_path))
+    app = App(settings, Database(settings.db_path), settings.address)
     # shutdown() wartet auf serve_forever() und muss deshalb in einem eigenen Thread laufen.
     signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=app.shutdown).start())
     logging.info("Hausarbeit %s läuft auf Port %s", __version__, settings.port)

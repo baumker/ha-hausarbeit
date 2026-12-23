@@ -14,6 +14,11 @@ class Config:
     log_level: str = "info"
 
     @property
+    def address(self) -> str:
+        """Zum Entwickeln fehlt die Anmeldung, darum ist die App dann nur am eigenen Rechner erreichbar."""
+        return "127.0.0.1" if self.dev else "0.0.0.0"  # noqa: S104
+
+    @property
     def db_path(self) -> Path:
         return self.data_dir / "hausarbeit.db"
 
