@@ -13,9 +13,20 @@ Alle, die mitmachen, öffnen die App einmal mit dem eigenen Benutzer. Danach ste
 
 Eine Aufgabe ist wieder fällig, wenn seit der letzten Erledigung so viele Tage vergangen sind, wie der Rhythmus vorgibt. Neue Aufgaben sind sofort fällig.
 
+## Startset
+
+Das Startset enthält übliche Aufgaben in vier Paketen. Vor dem Übernehmen wählst du ganze Pakete oder einzelne Aufgaben aus. Später erreichst du es über **+ Aufgabe → Aus dem Startset wählen**.
+
+- Die App setzt passende Räume aus Home Assistant ein. Findet sie keinen, bleibt die Aufgabe ohne Raum.
+- Die ersten Termine verteilt sie über den Rhythmus, damit nicht alles am ersten Tag dran ist. Hast du etwas gerade erst gemacht, hake es einfach ab.
+
+## Saison
+
+Manche Aufgaben gibt es nur in bestimmten Monaten, etwa Rasen mähen von April bis Oktober. Beim Bearbeiten einer Aufgabe stellst du den ersten und den letzten Monat ein, auch über den Jahreswechsel. Außerhalb der Saison steht die Aufgabe unten unter „Gerade keine Saison“, ist nicht fällig und erinnert nicht. Zu Beginn der nächsten Saison ist sie wieder dran.
+
 ## Räume
 
-Bei jeder Aufgabe wählst du einen Raum aus Home Assistant oder einen eigenen Bereich, etwa „Wäsche“. Oben in der Liste filterst du danach.
+Bei jeder Aufgabe wählst du einen oder mehrere Räume aus Home Assistant oder eigene Bereiche, etwa „Wäsche“. Oben in der Liste filterst du danach. Eine Aufgabe mit mehreren Räumen erscheint bei jedem davon, und einmal abhaken gilt für alle.
 
 - Neue und umbenannte Räume übernimmt die App von selbst.
 - Heißt ein eigener Bereich genauso wie ein Raum, verbindet die App beide.

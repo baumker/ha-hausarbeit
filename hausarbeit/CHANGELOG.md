@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Eine Aufgabe kann mehrere Räume oder Bereiche haben, zum Beispiel Staubsaugen in allen Räumen.
+- Saison in Monaten: Außerhalb davon ist eine Aufgabe ausgeblendet, nicht fällig und erinnert nicht.
+- Neues Startset mit 37 Aufgaben in vier Paketen. Ihr wählt aus, was ihr übernehmt, es nutzt eure Räume aus Home Assistant und verteilt die ersten Termine.
+
 ## 0.7.0
 
 - Vier Karten für Dashboards: Aufgaben mit Abhaken, Level, Rangliste und Aktivität. Einrichten mit einem Knopf in den Einstellungen, ab Home Assistant 2026.11.

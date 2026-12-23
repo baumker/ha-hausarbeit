@@ -121,7 +121,7 @@ class TasksCard extends Card {
   content(state) {
     const { room, days = 0 } = this.config;
     const upcoming = state.tasks
-      .filter((task) => !task.archived && task.due_in !== null && (!room || task.category === room))
+      .filter((task) => !task.archived && task.in_season && task.due_in !== null && (!room || task.places.includes(room)))
       .sort((a, b) => a.due_in - b.due_in);
     const shown = upcoming.filter((task) => task.due_in <= days);
     const next = upcoming[shown.length];

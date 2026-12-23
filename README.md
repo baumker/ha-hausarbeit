@@ -3,9 +3,10 @@
 Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ihr hakt ab, was erledigt ist, bekommt fällige Aufgaben aufs Handy und steigt mit Punkten von der Staubquappe zur Haushaltslegende auf.
 
 <p>
-<img src="docs/aufgaben.png" width="270" alt="Aufgabenliste mit fälligen Aufgaben, Raumfilter und Haken zum Abhaken">
-<img src="docs/level.png" width="270" alt="Level mit Pixelfrosch, Fortschritt und Rangliste des Monats">
-<img src="docs/auswertung.png" width="270" alt="Heatmap der letzten 26 Wochen und Minuten je Wochentag">
+<img src="docs/aufgaben.png" width="205" alt="Aufgabenliste mit fälligen Aufgaben, Raumfilter und Haken zum Abhaken">
+<img src="docs/level.png" width="205" alt="Level mit Pixelfrosch, Fortschritt und Rangliste des Monats">
+<img src="docs/auswertung.png" width="205" alt="Heatmap der letzten 26 Wochen und Minuten je Wochentag">
+<img src="docs/startset.png" width="205" alt="Startset, aus dem ihr Aufgaben auswählt">
 </p>
 
 *Die Bilder zeigen erfundene Daten.*
@@ -19,9 +20,10 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 - **Mit einem Tipp abhaken** und bei Bedarf gleich wieder rückgängig machen.
 - **Fester Rhythmus:** Jede Aufgabe ist nach so vielen Tagen wieder dran, wie ihr einstellt. Aufgaben ohne Rhythmus gelten als „bei Bedarf“.
 - **Auf einen Blick:** Die Liste zeigt zuerst, was jetzt dran ist. Ein Balken zeigt, wie frisch eine Aufgabe erledigt ist.
-- **Räume aus Home Assistant:** Ihr ordnet Aufgaben euren Räumen oder eigenen Bereichen zu und filtert danach.
+- **Räume aus Home Assistant:** Ihr ordnet Aufgaben einem oder mehreren Räumen oder eigenen Bereichen zu und filtert danach.
+- **Saison:** Aufgaben wie Rasen mähen oder Schnee räumen gibt es nur in ihren Monaten.
 - **Nachtragen:** Zeitpunkt, Dauer, Notiz und mehrere Personen lassen sich angeben.
-- **Startset:** Zwölf übliche Aufgaben für den schnellen Anfang, dazu eine Emoji-Auswahl für eigene.
+- **Startset:** 37 übliche Aufgaben zum Auswählen, passend zu euren Räumen, dazu eine Emoji-Auswahl für eigene.
 - **Verlauf:** Jeder Eintrag lässt sich ändern, löschen und zurückholen.
 
 ### Erinnerungen aufs Handy
@@ -98,7 +100,8 @@ python3 -m unittest -v
 | `hausarbeit/app/hausarbeit/config.py` | Einstellungen aus der Umgebung |
 | `hausarbeit/app/hausarbeit/db.py` | Datenbank, Schema-Updates, Sicherung davor |
 | `hausarbeit/app/hausarbeit/persons.py` | Personen aus Home Assistant |
-| `hausarbeit/app/hausarbeit/tasks.py` | Aufgaben, Fälligkeit, Startset |
+| `hausarbeit/app/hausarbeit/tasks.py` | Aufgaben, Räume, Fälligkeit |
+| `hausarbeit/app/hausarbeit/starter.py` | Startset |
 | `hausarbeit/app/hausarbeit/entries.py` | Abhaken und Verlauf |
 | `hausarbeit/app/hausarbeit/stats.py` | Punkte, Level, Ranglisten, Auswertung |
 | `hausarbeit/app/hausarbeit/images.py` | Bilder für Stufen und Pokal |

@@ -62,6 +62,24 @@ MIGRATIONS = [
     ) WITHOUT ROWID;
     """,
     "CREATE TABLE images (slot INTEGER PRIMARY KEY, png BLOB NOT NULL, added_at TEXT NOT NULL);",
+    # Eine Aufgabe kann in mehreren Räumen oder eigenen Bereichen anfallen. area ist die Kennung in Home Assistant.
+    """
+    CREATE TABLE places (
+      task INTEGER NOT NULL REFERENCES tasks,
+      name TEXT NOT NULL,
+      area TEXT,
+      PRIMARY KEY (task, name)
+    ) WITHOUT ROWID;
+    INSERT INTO places (task, name, area) SELECT id, category, area FROM tasks WHERE category <> '';
+    ALTER TABLE tasks DROP COLUMN category;
+    ALTER TABLE tasks DROP COLUMN area;
+    """,
+    # Saison als erster und letzter Monat, leer heißt ganzjährig. first_due ist der erste Termin aus dem Startset.
+    """
+    ALTER TABLE tasks ADD COLUMN season_start INTEGER CHECK (season_start BETWEEN 1 AND 12);
+    ALTER TABLE tasks ADD COLUMN season_end INTEGER CHECK (season_end BETWEEN 1 AND 12);
+    ALTER TABLE tasks ADD COLUMN first_due TEXT;
+    """,
 ]
 
 

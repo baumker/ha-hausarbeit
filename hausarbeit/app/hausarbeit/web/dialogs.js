@@ -81,7 +81,7 @@ export function openTask(task, state, { reload, onDone }) {
   const form = entryFields({ duration: task.effort, persons: [state.me.id] }, state.persons);
   openForm(
     `${task.symbol} ${task.title}`.trim(),
-    [h("p", { className: "muted" }, `${format.rhythm(task.rhythm)} · ${format.due(task)}`), form.elements],
+    [h("p", { className: "muted" }, `${format.rhythm(task.rhythm)} · ${format.due(task)}${task.season ? ` · ${format.season(task.season)}` : ""}`), form.elements],
     "Erledigt",
     async () => onDone(task, await api("POST", "entries", { task: task.id, ...form.read() })),
     h("button", { type: "button", className: "link", onclick: () => editTask(task, state, reload) }, "Aufgabe bearbeiten"),
@@ -171,28 +171,39 @@ export function editTask(task, state, reload, place = "") {
     h("option", { value: "own", selected: isOwn }, "Eigener Abstand in Tagen …"),
   );
 
-  const ownPlaces = [...new Set(state.tasks.map((item) => item.category))]
-    .filter((item) => item && !state.rooms.includes(item))
-    .sort((a, b) => a.localeCompare(b, "de"));
-  const newCategory = h("input", { type: "text", maxLength: 40, placeholder: "Name des Bereichs", ariaLabel: "Neuer Bereich" });
-  // Vor den Wert kommt ein Zeichen, damit ein Name nie mit den festen Einträgen verwechselt wird.
-  const options = (label, names) =>
-    names.length > 0 &&
-    h("optgroup", { label }, names.map((item) => h("option", { value: `=${item}`, selected: item === (task?.category ?? place) }, item)));
-  const category = h(
-    "select",
-    { onchange: () => toggle() },
-    h("option", { value: "" }, "Keiner"),
-    options("Räume", state.rooms),
-    options("Eigene Bereiche", ownPlaces),
-    h("option", { value: "new" }, "Neuer Bereich …"),
+  const chosen = task?.places ?? [place].filter(Boolean);
+  const names = [...new Set([...state.rooms, ...state.tasks.flatMap((item) => item.places)])];
+  const boxes = names.map((item) => h("input", { type: "checkbox", value: item, checked: chosen.includes(item) }));
+  const roomBoxes = boxes.slice(0, state.rooms.length);
+  const newPlace = h("input", { type: "text", maxLength: 100 });
+  const chips = (label, items) =>
+    items.length > 0 && h("div", {}, h("small", { className: "muted" }, label), h("div", { className: "chips" }, items.map((box) => h("label", {}, box, box.value))));
+  const allRooms = h("button", { type: "button", className: "link", onclick: () => {
+    const all = roomBoxes.every((box) => box.checked);
+    for (const box of roomBoxes) box.checked = !all;
+  } }, "Alle Räume an oder aus");
+  const places = h(
+    "fieldset",
+    { className: "field" },
+    h("legend", {}, "Räume oder Bereiche"),
+    chips("Aus Home Assistant", roomBoxes),
+    roomBoxes.length > 1 && allRooms,
+    chips("Eigene Bereiche", boxes.slice(state.rooms.length)),
   );
 
+  const month = (chosen, label) => format.MONTHS.map((name, index) => h("option", { value: index + 1, selected: index + 1 === chosen }, label(name)));
+  const seasonStart = h(
+    "select",
+    { onchange: () => toggle() },
+    h("option", { value: "" }, "Das ganze Jahr"),
+    month(task?.season?.[0], (name) => `Ab ${name}`),
+  );
+  const seasonEnd = h("select", { ariaLabel: "Letzter Monat der Saison" }, month(task?.season?.[1] ?? 10, (name) => `Bis Ende ${name}`));
+
   const toggle = () => {
+    seasonEnd.hidden = seasonStart.value === "";
     own.hidden = own.disabled = rhythm.value !== "own";
     own.required = !own.hidden;
-    newCategory.hidden = newCategory.disabled = category.value !== "new";
-    newCategory.required = !newCategory.hidden;
   };
   toggle();
 
@@ -220,9 +231,11 @@ export function editTask(task, state, reload, place = "") {
       symbol.element,
       field("Wie oft?", rhythm),
       own,
+      field("Saison", seasonStart),
+      seasonEnd,
       field("Üblicher Aufwand in Minuten", minutes, "Eine Minute gibt einen Punkt."),
-      field("Raum oder Bereich", category),
-      newCategory,
+      names.length > 0 && places,
+      field("Neuer Bereich", newPlace, "Für alles, was kein Raum in Home Assistant ist, etwa „Wäsche“."),
     ],
     "Speichern",
     async () => {
@@ -231,11 +244,14 @@ export function editTask(task, state, reload, place = "") {
         symbol: symbol.read(),
         effort: Number(minutes.value),
         rhythm: rhythm.value === "" ? null : Number(rhythm.value === "own" ? own.value : rhythm.value),
-        category: category.value === "new" ? newCategory.value : category.value.slice(1),
+        season: seasonStart.value === "" ? null : [Number(seasonStart.value), Number(seasonEnd.value)],
+        places: [...boxes.filter((box) => box.checked).map((box) => box.value), newPlace.value.trim()].filter(Boolean),
       });
       await reload();
     },
-    task && h("button", { type: "button", className: "link danger", onclick: archive }, "Aufgabe archivieren"),
+    task
+      ? h("button", { type: "button", className: "link danger", onclick: archive }, "Aufgabe archivieren")
+      : h("button", { type: "button", className: "link", onclick: () => openStarter(reload).catch((problem) => showToast(problem.message)) }, "Aus dem Startset wählen"),
   );
 }
 
@@ -259,6 +275,49 @@ export function openImport(reload) {
       await api("POST", "import", data);
       await reload();
       showToast("Daten importiert");
+    },
+  );
+}
+
+export async function openStarter(reload) {
+  const { packs } = await api("GET", "starter-set");
+  const boxes = [];
+  const groups = packs.map((pack) => {
+    const own = pack.tasks.map((task) => h("input", { type: "checkbox", value: task.title, checked: pack.chosen && !task.known, disabled: task.known }));
+    boxes.push(...own);
+    const free = own.filter((box) => !box.disabled);
+    const all = h("input", { type: "checkbox", disabled: !free.length, onchange: () => { for (const box of free) box.checked = all.checked; } });
+    const update = () => {
+      const count = free.filter((box) => box.checked).length;
+      all.checked = count > 0 && count === free.length;
+      all.indeterminate = count > 0 && count < free.length;
+    };
+    update();
+    return h(
+      "fieldset",
+      { className: "pack", onchange: update },
+      h("legend", {}, h("label", {}, all, pack.title)),
+      pack.tasks.map((task, index) => {
+        const details = [format.rhythm(task.rhythm), format.minutes(task.effort), task.season && format.season(task.season), format.places(task.rooms)];
+        return h(
+          "label",
+          {},
+          own[index],
+          h("span", { className: "text" }, `${task.symbol} ${task.title}`, h("span", { className: "meta" }, task.known ? "Gibt es schon" : details.filter(Boolean).join(" · "))),
+        );
+      }),
+    );
+  });
+  openForm(
+    "Startset",
+    [
+      h("p", { className: "muted" }, "Die ersten Termine verteilt die App, damit nicht alles auf einmal dran ist. Ändern könnt ihr später alles."),
+      groups,
+    ],
+    "Übernehmen",
+    async () => {
+      await api("POST", "starter-set", { titles: boxes.filter((box) => box.checked).map((box) => box.value) });
+      await reload();
     },
   );
 }
