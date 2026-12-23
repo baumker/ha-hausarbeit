@@ -105,7 +105,7 @@ def _as_dict(row, today: date) -> dict:
 def _check(data: dict) -> dict:
     rhythm = data.get("rhythm")
     if rhythm is not None:
-        rhythm = fields.whole_number(rhythm, "Rhythmus", 1, 3650)
+        rhythm = fields.whole_number(rhythm, "Rhythmus", 1, fields.MAX_DAYS)
     return {
         "title": fields.text(data, "title", "Name", 80, required=True),
         "symbol": fields.text(data, "symbol", "Symbol", 16),

@@ -1,0 +1,310 @@
+import { api } from "./api.js";
+import { field, openForm } from "./dialogs.js";
+import { h } from "./dom.js";
+import * as format from "./format.js";
+
+const CUP = 11;
+const SIDE = 256; // Pixel, größere Bilder werden verkleinert
+const STEPS = [15, 40, 75]; // Minuten, ab denen die nächste Farbstufe beginnt
+const DAY = 86400000;
+const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const number = new Intl.NumberFormat("de-DE");
+// Tage kommen als „2026-12-23“ vom Server und werden durchgehend in UTC gerechnet.
+const dayText = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const shortMonth = new Intl.DateTimeFormat("de-DE", { month: "short", timeZone: "UTC" });
+const longMonth = new Intl.DateTimeFormat("de-DE", { month: "long", timeZone: "UTC" });
+const monthAndYear = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" });
+
+const iso = (date) => date.toISOString().slice(0, 10);
+const shift = (date, days) => new Date(date.getTime() + days * DAY);
+const weekday = (date) => (date.getUTCDay() + 6) % 7; // Montag ist 0
+
+function figure(stats, slot, title, fallback = slot) {
+  const added = stats.images[slot];
+  return added
+    ? h("img", { className: "figure", src: `api/images/${slot}?v=${encodeURIComponent(added)}`, alt: title })
+    : h("div", { className: "figure", ariaHidden: "true" }, fallback);
+}
+
+function segments(name, options, selected, choose) {
+  return h(
+    "div",
+    { className: "segments" },
+    options.map(([value, label]) =>
+      h("button", { type: "button", id: `${name}-${value}`, "aria-pressed": String(value === selected), onclick: () => choose({ [name]: value }) }, label)),
+  );
+}
+
+function hero(stats, me) {
+  const share = Math.round((100 * (me.points - me.level_start)) / (me.level_end - me.level_start));
+  const nextStage = stats.stages[me.stage + 1];
+  const missing = number.format(me.level_end - me.points);
+  return h(
+    "div",
+    { className: "hero" },
+    figure(stats, me.stage + 1, ""),
+    h(
+      "div",
+      {},
+      h("strong", {}, stats.stages[me.stage].title),
+      h("div", { className: "muted" }, `Level ${me.level} · ${number.format(me.points)} Punkte`),
+      h("div", { className: "progress", style: `--p:${share}%` }),
+      h("small", { className: "muted" }, `Noch ${missing} bis Level ${me.level + 1}${nextStage?.level === me.level + 1 ? " und zum neuen Bild" : ""}`),
+    ),
+  );
+}
+
+function ranking(stats, choice, actions) {
+  const { board } = choice;
+  const value = (person) => (board === "month" ? person.month : person.points);
+  const list = [...stats.persons].sort((a, b) => value(b) - value(a));
+  const best = value(list[0]);
+  const rank = (person) => 1 + list.filter((other) => value(other) > value(person)).length;
+  const meta = (person) => {
+    if (board === "total") return `Level ${person.level} · ${person.cups} ${person.cups === 1 ? "Pokal" : "Pokale"}`;
+    if (value(person) < best) return `${number.format(best - value(person))} Punkte dahinter`;
+    if (!best) return "Noch keine Punkte";
+    const second = value(list[1] ?? person);
+    if (second === best) return list.length > 1 ? "Gleichstand" : "Führt";
+    return `Führt mit ${number.format(best - second)} Punkten`;
+  };
+  return [
+    h("h2", {}, "Rangliste"),
+    segments("board", [["month", longMonth.format(new Date(stats.today))], ["total", "Ewig"]], board, actions.choose),
+    h("ul", {}, list.map((person) =>
+      h(
+        "li",
+        { className: "task rank" },
+        h("b", {}, rank(person)),
+        figure(stats, person.stage + 1, stats.stages[person.stage].title),
+        h("span", { className: "text" }, h("strong", {}, person.name), h("span", { className: "meta" }, meta(person))),
+        h("span", { className: "points" }, number.format(value(person))),
+      ))),
+    board === "month" && stats.months.length > 0 && pastMonths(stats, choice.past, actions.remember),
+  ];
+}
+
+function pastMonths(stats, open, remember) {
+  const names = new Map(stats.persons.map((person) => [person.id, person.name]));
+  return h(
+    "details",
+    { className: "months-past", open, ontoggle: (event) => remember({ past: event.target.open }) },
+    h("summary", {}, "Frühere Monate"),
+    h("ul", {}, stats.months.map((month) => {
+      const points = Object.entries(month.points).sort((a, b) => b[1] - a[1]);
+      return h(
+        "li",
+        { className: "task rank" },
+        figure(stats, CUP, "Pokal", "🏆"),
+        h(
+          "span",
+          { className: "text" },
+          h("strong", {}, `${monthAndYear.format(new Date(month.month))}: ${month.winners.map((id) => names.get(id)).join(" und ")}`),
+          h("span", { className: "meta" }, points.map(([id, count]) => `${names.get(Number(id))} ${number.format(count)}`).join(" · ")),
+        ),
+      );
+    })),
+  );
+}
+
+// Wie sich die Arbeit in dieser Woche oder diesem Monat verteilt, gemessen in Minuten.
+function shares(stats, period, choose) {
+  const today = new Date(stats.today);
+  const start = period === "week" ? iso(shift(today, -weekday(today))) : `${stats.today.slice(0, 7)}-01`;
+  const sums = stats.persons.map((person) => {
+    const days = Object.entries(stats.days).filter(([day]) => day >= start);
+    return [person, days.reduce((sum, [, minutes]) => sum + (minutes[person.id] ?? 0), 0)];
+  });
+  const total = sums.reduce((sum, [, minutes]) => sum + minutes, 0);
+  return [
+    h("h2", {}, "Wer macht wie viel?"),
+    segments("period", [["week", "Diese Woche"], ["month", "Dieser Monat"]], period, choose),
+    total
+      ? [
+          h("div", { className: "share", ariaHidden: "true" }, sums.filter(([, minutes]) => minutes).map(([person, minutes]) =>
+            h("i", { className: `c${person.color}`, style: `flex:${minutes}` }))),
+          h("ul", { className: "share-list" }, sums.map(([person, minutes]) =>
+            h("li", {}, h("span", { className: `person c${person.color}` }, person.name), `${format.minutes(minutes)} · ${Math.round((100 * minutes) / total)} %`))),
+        ]
+      : h("p", { className: "muted" }, "In diesem Zeitraum ist noch nichts eingetragen."),
+  ];
+}
+
+// Eine Spalte je Woche, eine Zeile je Wochentag, die neueste Woche steht rechts.
+function heatmap(stats, who, choose) {
+  const today = new Date(stats.today);
+  const first = shift(today, -weekday(today) - (stats.weeks - 1) * 7);
+  const info = h("span", { id: "heat-info", ariaLive: "polite" }, "Tippe auf einen Tag");
+  const months = [];
+  const cells = [];
+  let active = 0;
+  for (let index = 0, day = first; day <= today; day = shift(first, ++index)) {
+    const minutes = stats.days[iso(day)] ?? {};
+    const sum = who === "all" ? Object.values(minutes).reduce((a, b) => a + b, 0) : minutes[who] ?? 0;
+    const step = sum ? 1 + STEPS.filter((limit) => sum >= limit).length : 0;
+    const text = `${dayText.format(day)}: ${sum ? format.minutes(sum) : "nichts eingetragen"}`;
+    if (sum) active++;
+    cells.push(h("i", { className: `s${step}${iso(day) === stats.today ? " today" : ""}`, title: text, onclick: () => { info.textContent = text; } }));
+    const week = Math.floor(index / 7);
+    if (day.getUTCDate() === 1 && week < stats.weeks - 1) {
+      months.push(h("span", { style: `grid-column:${week + 1} / span 3` }, shortMonth.format(day)));
+    }
+  }
+  return [
+    h("h2", {}, "Aktivität"),
+    segments("who", [["all", "Alle"], ...stats.persons.map((person) => [String(person.id), person.name])], who, choose),
+    h(
+      "div",
+      { className: "heat" },
+      h("div", { className: "months" }, months),
+      h("div", { className: "weekdays" }, ["Mo", "Mi", "Fr", "So"].map((name) => h("span", {}, name))),
+      h("div", { className: "cells", role: "img", ariaLabel: `An ${active} Tagen in den letzten ${stats.weeks} Wochen wurde etwas erledigt` }, cells),
+    ),
+    h(
+      "div",
+      { className: "legend" },
+      info,
+      h("span", { className: "scale" }, "wenig ", [1, 2, 3, 4].map((step) => h("i", { className: `s${step}` })), " viel"),
+    ),
+  ];
+}
+
+// Durchschnittliche Minuten je Wochentag. Gezählt wird ab dem ersten Eintrag, sonst wären neue Haushalte viel zu niedrig.
+function weekdays(stats) {
+  if (!stats.since) return [];
+  const today = new Date(stats.today);
+  const sums = WEEKDAYS.map(() => ({ days: 0, minutes: {} }));
+  for (let day = new Date(stats.since); day <= today; day = shift(day, 1)) {
+    const sum = sums[weekday(day)];
+    sum.days++;
+    for (const [id, minutes] of Object.entries(stats.days[iso(day)] ?? {})) sum.minutes[id] = (sum.minutes[id] ?? 0) + minutes;
+  }
+  const average = (sum, person) => Math.round((sum.minutes[person.id] ?? 0) / Math.max(1, sum.days));
+  const top = Math.max(1, ...sums.flatMap((sum) => stats.persons.map((person) => average(sum, person))));
+  return [
+    h("h2", {}, "Wochentage"),
+    h("p", { className: "note" }, `Minuten pro Tag im Durchschnitt, höchstens die letzten ${stats.weeks} Wochen`),
+    h("div", { className: "week" }, sums.map((sum, index) =>
+      h(
+        "div",
+        {},
+        h("div", { className: "columns" }, stats.persons.map((person) =>
+          h("span", { className: `column c${person.color}` }, h("b", {}, average(sum, person)), h("i", { style: `height:${(100 * average(sum, person)) / top}%` })))),
+        WEEKDAYS[index],
+      ))),
+    h("div", { className: "legend" }, h("span", {}, stats.persons.map((person) => h("span", { className: `person c${person.color}` }, person.name)))),
+  ];
+}
+
+function collection(stats, me, openUpload) {
+  return [
+    h("h2", {}, "Deine Figuren"),
+    h("div", { className: "stages" }, stats.stages.map((stage, index) =>
+      h(
+        "div",
+        {},
+        index <= me.stage ? figure(stats, index + 1, "") : h("div", { className: "figure", ariaHidden: "true" }, "?"),
+        h("span", {}, index <= me.stage ? stage.title : `Ab Level ${stage.level}`),
+      ))),
+    h("button", { type: "button", id: "images", onclick: openUpload }, "Bilder hochladen"),
+  ];
+}
+
+export function renderLevel(stats, myId, choice, actions) {
+  const me = stats.persons.find((person) => person.id === myId);
+  return [
+    hero(stats, me),
+    ranking(stats, choice, actions),
+    shares(stats, choice.period, actions.choose),
+    heatmap(stats, choice.who, actions.choose),
+    weekdays(stats),
+    collection(stats, me, actions.images),
+  ].flat(Infinity);
+}
+
+// Kleine Bilder bleiben Pixel für Pixel erhalten, größere werden auf 256 Pixel verkleinert.
+async function toPng(file) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error(`${file.name} ist kein Bild`);
+  }
+  const scale = Math.min(1, SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = h("canvas", {
+    width: Math.max(1, Math.round(bitmap.width * scale)),
+    height: Math.max(1, Math.round(bitmap.height * scale)),
+  });
+  const context = canvas.getContext("2d");
+  context.imageSmoothingQuality = "high";
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/png").split(",")[1];
+}
+
+// „04-besenknappe.png“ gehört auf Platz 4, „pokal.png“ zum Pokal.
+function slotOf(name) {
+  if (/pokal/i.test(name)) return CUP;
+  const slot = Number(name.match(/^\D*(\d{1,2})(?!\d)/)?.[1]);
+  return slot >= 1 && slot < CUP ? slot : null;
+}
+
+export function openImages(stats, reload) {
+  const chosen = new Map();
+  const status = h("p", { role: "status", className: "muted" });
+  const names = [...stats.stages.map((stage) => stage.title), "Pokal"];
+  const tiles = names.map((name, index) => {
+    const slot = index + 1;
+    const tile = h(
+      "label",
+      {},
+      figure(stats, slot, "", slot === CUP ? "🏆" : slot),
+      h("span", {}, name),
+      h("input", { type: "file", accept: "image/*", ariaLabel: `Bild für ${name}`, onchange: (event) => choose(slot, event.target.files[0]) }),
+    );
+    return tile;
+  });
+
+  const choose = async (slot, file) => {
+    if (!file) return true;
+    try {
+      const png = await toPng(file);
+      chosen.set(slot, png);
+      tiles[slot - 1].querySelector(".figure").replaceWith(h("img", { className: "figure", src: `data:image/png;base64,${png}`, alt: "" }));
+      status.textContent = chosen.size === 1 ? "1 neues Bild ausgewählt" : `${chosen.size} neue Bilder ausgewählt`;
+      return true;
+    } catch (error) {
+      status.textContent = error.message;
+      return false;
+    }
+  };
+
+  const several = h("input", {
+    type: "file",
+    accept: "image/*",
+    multiple: true,
+    onchange: async () => {
+      const unknown = [];
+      for (const file of several.files) {
+        const slot = slotOf(file.name);
+        if (!slot) unknown.push(file.name);
+        else if (!(await choose(slot, file))) return;
+      }
+      if (unknown.length) status.textContent = `Ohne Nummer im Namen: ${unknown.join(", ")}. Tippe dafür auf den passenden Platz.`;
+    },
+  });
+
+  openForm(
+    "Bilder",
+    [
+      field("Mehrere auf einmal", several, "Die Nummer im Dateinamen bestimmt den Platz, etwa 04.png. Der Pokal heißt pokal.png."),
+      h("p", { className: "muted" }, "Oder tippe auf einen einzelnen Platz:"),
+      h("div", { className: "stages" }, tiles),
+      status,
+    ],
+    "Speichern",
+    async () => {
+      for (const [slot, png] of chosen) await api("PUT", `images/${slot}`, { png });
+      await reload();
+    },
+  );
+}

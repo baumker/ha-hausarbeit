@@ -6,19 +6,19 @@ from . import clock
 from .errors import Rejected
 from .homeassistant import PHONE
 
+TIME = re.compile(r"(([01][0-9]|2[0-3]):[0-5][0-9])?")  # leer heißt: keine Erinnerungen
 DEFAULTS = {"reminder_time": "18:00", "only_home": "1"}
 
 
 def load(con) -> dict:
     saved = {**DEFAULTS, **{row["name"]: row["value"] for row in con.execute("SELECT name, value FROM settings")}}
     phones = {row["id"]: row["phone"] for row in con.execute("SELECT id, phone FROM persons WHERE phone IS NOT NULL")}
-    # Eine leere Uhrzeit heißt: keine Erinnerungen.
     return {"reminder_time": saved["reminder_time"], "only_home": saved["only_home"] == "1", "phones": phones}
 
 
 def save(con, data: dict):
     time = data.get("reminder_time")
-    if not isinstance(time, str) or not re.fullmatch(r"(([01][0-9]|2[0-3]):[0-5][0-9])?", time):
+    if not isinstance(time, str) or not TIME.fullmatch(time):
         raise Rejected("Uhrzeit ist ungültig")
     if not isinstance(data.get("only_home"), bool):
         raise Rejected("„Nur zu Hause“ ist ungültig")

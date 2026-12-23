@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Neuer Bereich „Level“ mit Punkten, Stufen, Monatsrangliste, ewiger Liste und Pokalen.
+- Auswertung: Anteile pro Person, Heatmap der letzten 26 Wochen und Wochentage.
+- Eigene Bilder für die Stufen und den Pokal hochladen.
+- Alle Daten exportieren und importieren.
+
 ## 0.4.0
 
 - Tägliche Erinnerung aufs Handy zu einer festen Uhrzeit, auf Wunsch erst, wenn die Person zu Hause ist.

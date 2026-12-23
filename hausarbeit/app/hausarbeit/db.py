@@ -61,6 +61,7 @@ MIGRATIONS = [
       PRIMARY KEY (person, task)
     ) WITHOUT ROWID;
     """,
+    "CREATE TABLE images (slot INTEGER PRIMARY KEY, png BLOB NOT NULL, added_at TEXT NOT NULL);",
 ]
 
 

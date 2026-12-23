@@ -1,0 +1,183 @@
+import base64
+import json
+import tempfile
+import unittest
+from datetime import UTC, datetime
+from pathlib import Path
+from unittest import mock
+
+from hausarbeit import clock, entries, images, stats, tasks, transfer
+from hausarbeit.db import MIGRATIONS, Database
+from hausarbeit.errors import Rejected
+
+KIM, ALEX = 1, 2
+# Kopf eines PNG mit 4 × 4 Pixeln, mehr wird nicht geprüft.
+PNG = b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + (4).to_bytes(4) + (4).to_bytes(4)
+
+
+class DataTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.db = Database(self.folder / "t.db")
+        patch = mock.patch.object(clock, "now", lambda: datetime(2026, 3, 11, 12).astimezone(UTC))  # ein Mittwoch
+        patch.start()
+        self.addCleanup(patch.stop)
+        with self.db.write() as con:
+            for person, name in ((KIM, "kim"), (ALEX, "alex")):
+                con.execute(
+                    "INSERT INTO persons (id, ha_id, name, color, joined_at) VALUES (?, ?, ?, 1, ?)",
+                    (person, name, name, "2026-01-01T00:00:00+00:00"),
+                )
+            self.bath = tasks.create(con, {"title": "Bad", "effort": 40, "rhythm": 7})
+
+    def done(self, day, persons, **more):
+        moment = datetime.fromisoformat(f"{day}T12:00").astimezone().isoformat()
+        with self.db.write() as con:
+            return entries.create(con, {"task": self.bath, "finished_at": moment, "persons": persons, **more}, KIM)
+
+    def overview(self):
+        with self.db.read() as con:
+            return stats.overview(con)
+
+    def persons(self):
+        return {person["id"]: person for person in self.overview()["persons"]}
+
+
+class StatsTest(DataTest):
+    def test_empty_household(self):
+        result = self.overview()
+        self.assertEqual((result["months"], result["days"], result["since"]), ([], {}, None))
+        self.assertEqual([person["level"] for person in result["persons"]], [1, 1])
+
+    def test_points_are_shared_and_ignore_the_duration(self):
+        self.done("2026-03-10", [KIM, ALEX], duration=90)
+        self.done("2026-03-10", [KIM])
+        self.assertEqual([self.persons()[p]["month"] for p in (KIM, ALEX)], [60, 20])
+        self.assertEqual(self.overview()["days"], {"2026-03-10": {KIM: 85, ALEX: 45}})
+
+    def test_removed_entries_do_not_count(self):
+        entry = self.done("2026-02-10", [KIM])
+        self.assertEqual(self.persons()[KIM]["cups"], 1)
+        with self.db.write() as con:
+            entries.set_removed(con, entry, True)
+        self.assertEqual((self.persons()[KIM]["cups"], self.persons()[KIM]["points"]), (0, 0))
+
+    def test_months_and_cups(self):
+        for day, persons in (
+            ("2026-01-31", [KIM]),
+            ("2026-02-01", [KIM]),
+            ("2026-02-28", [ALEX]),
+            ("2026-03-01", [ALEX]),
+        ):
+            self.done(day, persons)
+        months = self.overview()["months"]
+        self.assertEqual([(m["month"], m["winners"]) for m in months], [("2026-02", [KIM, ALEX]), ("2026-01", [KIM])])
+        persons = self.persons()
+        self.assertEqual([(persons[p]["cups"], persons[p]["month"]) for p in (KIM, ALEX)], [(2, 0), (1, 40)])
+
+    def test_heatmap_starts_on_a_monday(self):
+        self.done("2025-09-14", [KIM])
+        self.done("2025-09-15", [KIM])
+        self.assertEqual(self.overview()["since"], "2025-09-15")
+        self.assertEqual(self.persons()[KIM]["points"], 80)
+
+    def test_levels(self):
+        for points, level, stage in ((0, 1, 0), (99, 1, 0), (100, 2, 0), (299, 2, 0), (300, 3, 1), (17100, 19, 9)):
+            result = stats.level(points)
+            self.assertEqual((result["level"], result["stage"]), (level, stage), points)
+            self.assertTrue(result["level_start"] <= points < result["level_end"])
+        self.assertEqual(stats.level(10**6)["stage"], 9)
+
+
+class ImageTest(DataTest):
+    def save(self, slot, png):
+        with self.db.write() as con:
+            images.save(con, slot, {"png": base64.b64encode(png).decode()})
+
+    def test_save_and_load(self):
+        self.save(11, PNG)
+        with self.db.read() as con:
+            self.assertEqual(images.load(con, 11), PNG)
+            self.assertEqual(list(images.versions(con)), [11])
+
+    def test_only_small_pngs(self):
+        large = PNG[:16] + (257).to_bytes(4) + PNG[20:]
+        for slot, png in ((0, PNG), (12, PNG), (1, b"<svg>"), (1, b""), (1, large), (1, PNG + bytes(images.MAX_BYTES))):
+            with self.assertRaises(Rejected):
+                self.save(slot, png)
+        with self.assertRaises(Rejected), self.db.write() as con:
+            images.save(con, 1, {"png": 5})
+
+
+class TransferTest(DataTest):
+    def setUp(self):
+        super().setUp()
+        self.entry = self.done("2026-03-10", [KIM, ALEX], comment="Mit Fugen")
+        with self.db.write() as con:
+            images.save(con, 1, {"png": base64.b64encode(PNG).decode()})
+            con.execute("UPDATE persons SET phone = 'mobile_app_kim' WHERE id = 1")
+        self.export = self.current()
+
+    def current(self):
+        with self.db.read() as con:
+            return json.loads(json.dumps(transfer.export(con)))
+
+    def load(self, data):
+        with self.db.write() as con:
+            transfer.replace(con, data, self.folder)
+
+    def test_round_trip(self):
+        with self.db.write() as con:
+            entries.set_removed(con, self.entry, True)
+            tasks.create(con, {"title": "Neu", "effort": 5})
+            con.execute("INSERT INTO reminders VALUES (1, 1)")
+        changed = self.current()
+        self.load(self.export)
+        restored = self.current()
+        for person in self.export["tables"]["persons"]:
+            person["reminded_on"] = "2026-03-11"  # Der Import löst heute keine Erinnerung mehr aus.
+        self.assertEqual(restored["tables"], self.export["tables"])
+        self.assertEqual(json.loads((self.folder / transfer.SAFETY_COPY).read_text()), changed)
+
+    def test_older_export_is_updated(self):
+        old = self.export
+        old["version"] = 1
+        del old["tables"]["images"], old["tables"]["settings"]
+        for person in old["tables"]["persons"]:
+            del person["phone"], person["reminded_on"]
+        del old["tables"]["tasks"][0]["area"]
+        self.load(old)
+        self.assertEqual(self.persons()[KIM]["points"], 20)
+
+    def test_bad_files_change_nothing(self):
+        before = self.current()["tables"]
+
+        def broken(change):
+            data = json.loads(json.dumps(self.export))
+            change(data)
+            return data
+
+        rows = lambda data, table: data["tables"][table][0]  # noqa: E731
+        for data in (
+            {},
+            {"app": "hausarbeit", "version": True, "tables": {}},
+            broken(lambda d: d.update(version=len(MIGRATIONS) + 1)),
+            broken(lambda d: d["tables"].update(tasks=5)),
+            broken(lambda d: d["tables"].update(tasks=[])),
+            broken(lambda d: d["tables"].update(tasks=["x"])),
+            broken(lambda d: rows(d, "persons").update({"id) --": 1})),
+            broken(lambda d: rows(d, "persons").update(phone="../homeassistant/restart")),
+            broken(lambda d: rows(d, "entries").update(finished_at="gestern")),
+            broken(lambda d: rows(d, "entries").update(points=10**12)),
+            broken(lambda d: rows(d, "entries").update(points=10**30)),
+            broken(lambda d: rows(d, "tasks").update(effort="40")),
+            broken(lambda d: rows(d, "tasks").update(title=None)),
+            broken(lambda d: rows(d, "images").update(png="PHN2Zz4=")),
+            broken(lambda d: d["tables"].update(settings=[{"name": "reminder_time", "value": "abends"}])),
+        ):
+            with self.assertRaises(Rejected):
+                self.load(data)
+        self.assertEqual(self.current()["tables"], before)
+        self.assertFalse((self.folder / transfer.SAFETY_COPY).exists())

@@ -1,3 +1,4 @@
+import base64
 import json
 import socket
 import tempfile
@@ -131,6 +132,23 @@ class ServerTest(unittest.TestCase):
         fake.down = True
         self.assertEqual(self.call("POST", "/api/persons/1/test")[0], 502)
         self.assertEqual(self.get("/api/settings")[0], 401)
+
+    def test_stats_images_and_export(self):
+        png = b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + (4).to_bytes(4) * 2
+        user = {"X-Remote-User-Id": "u1"}
+        body = {"png": base64.b64encode(png).decode()}
+        self.assertEqual(self.call("PUT", "/api/images/3", body)[0], 200)
+        self.assertEqual(self.get("/api/images/3", user), (200, png))
+        self.assertEqual(self.get("/api/images/4", user)[0], 404)
+        self.assertEqual(list(self.call("GET", "/api/stats")[1]["images"]), ["3"])
+        for path in ("/api/stats", "/api/export"):
+            self.assertEqual(self.get(path)[0], 401)
+        self.assertEqual(self.get("/api/export?vor-import=1", user)[0], 404)
+        export = json.loads(self.get("/api/export", user)[1])
+        export["padding"] = "x" * 100_000
+        self.assertEqual(self.call("POST", "/api/import", export)[0], 200)
+        self.assertEqual(self.get("/api/export?vor-import=1", user)[0], 200)
+        self.assertEqual(self.call("POST", "/api/import", {})[0], 400)
 
     def test_changes_need_json(self):
         # So kann keine fremde Webseite über ein einfaches Formular etwas ändern.

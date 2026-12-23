@@ -238,3 +238,27 @@ export function editTask(task, state, reload, place = "") {
     task && h("button", { type: "button", className: "link danger", onclick: archive }, "Aufgabe archivieren"),
   );
 }
+
+export function openImport(reload) {
+  const file = h("input", { type: "file", accept: ".json,application/json", required: true });
+  openForm(
+    "Daten importieren",
+    [
+      field("Export-Datei", file),
+      h("p", {}, "Der Import ersetzt alle Aufgaben, Einträge, Personen, Bilder und Einstellungen für alle."),
+      h("p", { className: "muted" }, "Der jetzige Stand wird vorher gesichert. Du findest ihn danach in den Einstellungen."),
+    ],
+    "Alles ersetzen",
+    async () => {
+      let data;
+      try {
+        data = JSON.parse(await file.files[0].text());
+      } catch {
+        throw new Error("Diese Datei ist kein Export dieser App");
+      }
+      await api("POST", "import", data);
+      await reload();
+      showToast("Daten importiert");
+    },
+  );
+}

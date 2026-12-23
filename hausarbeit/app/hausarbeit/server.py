@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, entries, settings, tasks
+from . import __version__, clock, entries, images, settings, stats, tasks, transfer
 from .background import Background
 from .config import Config
 from .db import Database
@@ -17,6 +17,7 @@ from .persons import ensure_person, list_persons
 log = logging.getLogger(__name__)
 
 MAX_BODY = 64 * 1024
+LIMITS = {"images": 2 * images.MAX_BYTES, "import": transfer.MAX_BODY}
 INGRESS_IP = "172.30.32.2"  # nur Home Assistant darf die App aufrufen
 WEB = Path(__file__).parent / "web"
 # Feste Liste statt Dateisuche: Was hier nicht steht, wird nicht ausgeliefert.
@@ -25,7 +26,17 @@ STATIC = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     **{
         f"/{name}": (name, "text/javascript; charset=utf-8")
-        for name in ("app.js", "api.js", "dialogs.js", "dom.js", "format.js", "history.js", "settings.js", "tasks.js")
+        for name in (
+            "app.js",
+            "api.js",
+            "dialogs.js",
+            "dom.js",
+            "format.js",
+            "history.js",
+            "level.js",
+            "settings.js",
+            "tasks.js",
+        )
     },
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
@@ -90,6 +101,15 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/settings":
             self.person()
             self.send_json(self.settings())
+        elif path == "/api/stats":
+            self.person()
+            with self.server.db.read() as con:
+                self.send_json(stats.overview(con))
+        elif match := re.fullmatch(r"/api/images/([0-9]{1,2})", path):
+            with self.server.db.read() as con:
+                self.send_body(200, images.load(con, int(match[1])), "image/png")
+        elif path == "/api/export":
+            self.export(before_import="vor-import" in query)
         elif path == "/api/entries":
             self.send_json(self.history(query))
         elif path in STATIC:
@@ -99,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
             raise Rejected("Nicht gefunden", 404)
 
     def change(self, path: str, query: dict):
-        data = self.read_json()
+        data = self.read_json(LIMITS.get(path.split("/")[2] if path.count("/") > 1 else "", MAX_BODY))
         me = self.person()["id"]
         # Aus /api/tasks/7/archive wird ("POST /api/tasks/:id/archive", 7).
         number = re.search(r"/([0-9]{1,18})(?=/|$)", path)
@@ -129,6 +149,10 @@ class Handler(BaseHTTPRequestHandler):
                     entries.set_removed(con, item, True)
                 case "POST /api/entries/:id/restore":
                     entries.set_removed(con, item, False)
+                case "PUT /api/images/:id":
+                    images.save(con, item, data)
+                case "POST /api/import":
+                    transfer.replace(con, data, self.server.config.data_dir)
                 case "PUT /api/settings":
                     settings.save(con, data)
                 case _:
@@ -139,7 +163,7 @@ class Handler(BaseHTTPRequestHandler):
             self.server.background.wake()
         self.send_json(result)
 
-    def read_json(self) -> dict:
+    def read_json(self, limit: int) -> dict:
         # Fremde Webseiten können JSON nicht ohne Rückfrage des Browsers schicken, einfache Formulare schon.
         if self.headers.get_content_type() != "application/json":
             raise Rejected("JSON erwartet", 415)
@@ -147,7 +171,7 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = -1
-        if not 0 <= length <= MAX_BODY:
+        if not 0 <= length <= limit:
             raise Rejected("Anfrage ist zu groß oder ohne gültige Länge", 413)
         try:
             data = json.loads(self.rfile.read(length))
@@ -158,6 +182,20 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(data, dict):
             raise Rejected("Ungültige Anfrage")
         return data
+
+    def export(self, before_import: bool):
+        self.person()
+        name = "hausarbeit-vor-import" if before_import else f"hausarbeit-{clock.local_day(clock.now())}"
+        if before_import:
+            try:
+                body = (self.server.config.data_dir / transfer.SAFETY_COPY).read_bytes()
+            except FileNotFoundError:
+                raise Rejected("Es gab noch keinen Import", 404) from None
+        else:
+            with self.server.db.read() as con:
+                body = json.dumps(transfer.export(con), ensure_ascii=False).encode()
+        disposition = {"Content-Disposition": f'attachment; filename="{name}.json"'}
+        self.send_body(200, body, "application/json; charset=utf-8", disposition)
 
     def history(self, query: dict) -> dict:
         before = None
@@ -187,6 +225,7 @@ class Handler(BaseHTTPRequestHandler):
                 "available": phones,  # None heißt: Home Assistant ist nicht erreichbar
                 "connected": bool(background and background.connected),
                 "persons": list_persons(con),
+                "imported": (self.server.config.data_dir / transfer.SAFETY_COPY).exists(),
             }
 
     def send_test(self, person_id: int):
@@ -220,11 +259,13 @@ class Handler(BaseHTTPRequestHandler):
     def send_json(self, data, status=200):
         self.send_body(status, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
-    def send_body(self, status, body: bytes, content_type: str):
+    def send_body(self, status, body: bytes, content_type: str, headers: dict | None = None):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store" if content_type.startswith("application/json") else "no-cache")
         self.send_header("X-Content-Type-Options", "nosniff")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)

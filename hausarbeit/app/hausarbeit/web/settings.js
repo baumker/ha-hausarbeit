@@ -1,10 +1,10 @@
 import { api } from "./api.js";
-import { field, openForm } from "./dialogs.js";
+import { field, openForm, openImport } from "./dialogs.js";
 import { h } from "./dom.js";
 
 const phoneName = (service) => service.replace("mobile_app_", "").replaceAll("_", " ");
 
-export async function openSettings() {
+export async function openSettings(reload) {
   const settings = await api("GET", "settings");
   const enabled = h("input", { type: "checkbox", id: "remind", checked: settings.reminder_time !== "", onchange: () => toggle() });
   const time = h("input", { type: "time", value: settings.reminder_time || "18:00" });
@@ -74,6 +74,12 @@ export async function openSettings() {
       rows,
       h("p", { className: "muted" }, "Hier steht, wer die App schon einmal geöffnet hat."),
       result,
+      h("h3", {}, "Daten"),
+      h("div", { className: "data" }, [
+        h("a", { href: "api/export", download: "" }, "Alles exportieren"),
+        settings.imported && h("a", { href: "api/export?vor-import=1", download: "" }, "Stand vor dem letzten Import"),
+        h("button", { type: "button", onclick: () => openImport(reload) }, "Importieren"),
+      ]),
     ],
     "Speichern",
     save,

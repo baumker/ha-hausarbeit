@@ -2,7 +2,7 @@
 
 Eine kleine App für Home Assistant: Hausarbeit abhaken, erinnert werden und mit Punkten aufsteigen.
 
-> **Stand:** Aufgaben anlegen und abhaken geht, samt Verlauf und Rückgängig. Fällige Aufgaben kommen als Erinnerung aufs Handy. Als Nächstes kommen Punkte und Level.
+> **Stand:** Version 1 ist vollständig: abhaken, Verlauf, Erinnerungen aufs Handy, Punkte und Level, Auswertung, Export und Import. Jetzt wird sie im Alltag erprobt.
 
 ## Installation
 
@@ -32,6 +32,9 @@ python3 -m unittest -v
 | `hausarbeit/app/hausarbeit/persons.py` | Personen aus Home Assistant |
 | `hausarbeit/app/hausarbeit/tasks.py` | Aufgaben, Fälligkeit, Startset |
 | `hausarbeit/app/hausarbeit/entries.py` | Abhaken und Verlauf |
+| `hausarbeit/app/hausarbeit/stats.py` | Punkte, Level, Ranglisten, Auswertung |
+| `hausarbeit/app/hausarbeit/images.py` | Bilder für Stufen und Pokal |
+| `hausarbeit/app/hausarbeit/transfer.py` | Export und Import |
 | `hausarbeit/app/hausarbeit/fields.py` | Prüfung aller Eingaben |
 | `hausarbeit/app/hausarbeit/clock.py` | Zeitpunkte und Kalendertage |
 | `hausarbeit/app/hausarbeit/homeassistant.py` | Verbindung zu Home Assistant |

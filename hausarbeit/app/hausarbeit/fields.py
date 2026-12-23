@@ -6,6 +6,7 @@ from . import clock
 from .errors import Rejected
 
 MAX_MINUTES = 24 * 60
+MAX_DAYS = 3650
 
 
 def text(data: dict, key: str, label: str, limit: int, required: bool = False) -> str:

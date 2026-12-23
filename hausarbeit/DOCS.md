@@ -30,6 +30,15 @@ Unter ⚙ stellst du die Uhrzeit ein und wählst für jede Person ihr Handy. Zur
 - Der Knopf braucht unterwegs eine Verbindung zu Home Assistant, zum Beispiel über Tailscale.
 - Tippen zwei Leute auf denselben Knopf, zählt nur der erste.
 
+## Level
+
+- **Punkte:** Eine Minute Aufwand gibt einen Punkt. Es zählt der Aufwand, der bei der Aufgabe steht, nicht die eingetragene Dauer. Wer etwas zusammen macht, teilt sich die Punkte.
+- **Stufen:** Jedes Level kostet 100 Punkte mehr als das vorige. Alle zwei Level gibt es eine neue Figur. Punkte verfallen nicht.
+- **Rangliste:** Sie startet jeden Monat neu. Wer vorne liegt, bekommt am Monatsende einen Pokal, bei Gleichstand alle Ersten. Die ewige Liste zählt alles.
+- **Aktivität und Wochentage:** Sie zeigen die eingetragenen Minuten der letzten 26 Wochen.
+
+Unter „Bilder hochladen“ legst du eigene Bilder für die zehn Stufen und den Pokal ab. Wählst du mehrere auf einmal, bestimmt die Nummer im Dateinamen den Platz, etwa `04.png`, und `pokal.png` ist der Pokal. Größere Bilder verkleinert die App auf 256 × 256 Pixel. Die Bilder bleiben auf deinem Home Assistant.
+
 ## Konfiguration
 
 | Option | Standard | Bedeutung |
@@ -39,3 +48,5 @@ Unter ⚙ stellst du die Uhrzeit ein und wählst für jede Person ihr Handy. Zur
 ## Daten
 
 Alle Daten liegen in `/data/hausarbeit.db` und sind Teil der Home-Assistant-Backups. Für ein Backup hält Home Assistant die App kurz an. Bevor ein Update die Datenbank umbaut, legt die App daneben eine Sicherung an.
+
+Unter ⚙ kannst du alles als eine Datei exportieren und wieder importieren, samt Bildern. Ein Import ersetzt alle Daten. Den Stand davor sichert die App, und du kannst ihn in den Einstellungen herunterladen und wieder importieren. Bewahre Exporte sicher auf, denn sie enthalten Namen und den ganzen Verlauf.

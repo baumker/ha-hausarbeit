@@ -2,6 +2,7 @@ import { api } from "./api.js";
 import { editEntry, editTask, openTask, restoreFocus } from "./dialogs.js";
 import { showToast } from "./dom.js";
 import { renderHistory } from "./history.js";
+import { openImages, renderLevel } from "./level.js";
 import { openSettings } from "./settings.js";
 import { placesOf, renderTasks } from "./tasks.js";
 
@@ -12,6 +13,8 @@ const tabs = [...document.querySelectorAll("nav button")];
 let state;
 let tab = "tasks";
 let place = "";
+let stats;
+let choice = { board: "month", who: "all", period: "week", past: false };
 let history = { entries: [], more: false, removed: false };
 
 const historyPath = (before) =>
@@ -20,7 +23,11 @@ const historyPath = (before) =>
 function render() {
   // Den gewählten Raum kann es nicht mehr geben, wenn seine letzte Aufgabe umgezogen ist.
   if (!placesOf(state).includes(place)) place = "";
-  const content = tab === "tasks" ? renderTasks(state, place, taskActions) : renderHistory(history, state, historyActions);
+  const content = {
+    tasks: () => renderTasks(state, place, taskActions),
+    history: () => renderHistory(history, state, historyActions),
+    level: () => renderLevel(stats, state.me.id, choice, levelActions),
+  }[tab]();
   view.replaceChildren(...content.filter(Boolean));
   view.querySelector('.places [aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" });
   for (const button of tabs) {
@@ -32,6 +39,7 @@ function render() {
 async function reload() {
   state = await api("GET", "state");
   if (tab === "history") history = { ...history, ...(await api("GET", historyPath())) };
+  if (tab === "level") stats = await api("GET", "stats");
   document.querySelector("#version").textContent = `Version ${state.version}`;
   document.querySelector("#add").hidden = false;
   document.querySelector("#settings").hidden = false;
@@ -103,8 +111,19 @@ const historyActions = {
   }),
 };
 
+const levelActions = {
+  choose: (change) => {
+    const focused = document.activeElement?.id;
+    choice = { ...choice, ...change };
+    render();
+    document.getElementById(focused)?.focus({ preventScroll: true });
+  },
+  remember: (change) => Object.assign(choice, change),
+  images: () => openImages(stats, reload),
+};
+
 document.querySelector("#add").addEventListener("click", taskActions.add);
-document.querySelector("#settings").addEventListener("click", guarded(openSettings));
+document.querySelector("#settings").addEventListener("click", guarded(() => openSettings(reload)));
 dialog.addEventListener("close", restoreFocus);
 for (const button of tabs) {
   button.addEventListener("click", guarded(async () => {
