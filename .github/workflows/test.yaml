@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Tests
+        run: python3 -m unittest -v
+      - name: Image bauen
+        run: docker build -t hausarbeit hausarbeit
+      - name: Tests mit dem Python aus dem Image
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo -e PYTHONDONTWRITEBYTECODE=1 --entrypoint python3 hausarbeit -m unittest
+      - name: App im Image starten und sauber beenden
+        run: |
+          docker run -d --name app -e HAUSARBEIT_DEV=1 -p 8099:8099 hausarbeit
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8099/api/state
+          docker stop --time 20 app
+          docker logs app 2>&1 | tee app.log
+          grep -q "Hausarbeit beendet" app.log

@@ -1,0 +1,117 @@
+import { api } from "./api.js";
+import { editEntry, editTask, openTask, restoreFocus } from "./dialogs.js";
+import { showToast } from "./dom.js";
+import { renderHistory } from "./history.js";
+import { renderTasks } from "./tasks.js";
+
+const view = document.querySelector("#view");
+const dialog = document.querySelector("#dialog");
+const tabs = [...document.querySelectorAll("nav button")];
+
+let state;
+let tab = "tasks";
+let history = { entries: [], more: false, removed: false };
+
+const historyPath = (before) =>
+  `entries?removed=${history.removed ? 1 : 0}${before ? `&before=${encodeURIComponent(`${before.finished_at}_${before.id}`)}` : ""}`;
+
+function render() {
+  const content = tab === "tasks" ? renderTasks(state, taskActions) : renderHistory(history, state, historyActions);
+  view.replaceChildren(...content.filter(Boolean));
+  for (const button of tabs) {
+    if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+}
+
+async function reload() {
+  state = await api("GET", "state");
+  if (tab === "history") history = { ...history, ...(await api("GET", historyPath())) };
+  document.querySelector("#version").textContent = `Version ${state.version}`;
+  document.querySelector("#add").hidden = false;
+  render();
+}
+
+// Fehler sollen immer sichtbar sein, auch wenn die Aktion keinen Dialog hat.
+const guarded = (action) => async (...args) => {
+  try {
+    await action(...args);
+  } catch (error) {
+    showToast(error.message);
+  }
+};
+
+async function announceDone(task, { id }) {
+  await reload();
+  showToast(`${task.title} erledigt`, {
+    label: "Rückgängig",
+    run: guarded(async () => {
+      await api("DELETE", `entries/${id}`);
+      await reload();
+    }),
+  });
+}
+
+const taskActions = {
+  open: (task) => openTask(task, state, { reload, onDone: announceDone }),
+  add: () => editTask(null, state, reload),
+  complete: async (task, button) => {
+    button.disabled = true;
+    try {
+      await announceDone(task, await api("POST", "entries", { task: task.id }));
+    } catch (error) {
+      button.disabled = false;
+      showToast(error.message);
+    }
+  },
+  restore: guarded(async (task) => {
+    await api("POST", `tasks/${task.id}/restore`);
+    await reload();
+  }),
+  starterSet: guarded(async () => {
+    await api("POST", "starter-set");
+    await reload();
+  }),
+};
+
+const historyActions = {
+  edit: (entry) => editEntry(entry, state, reload),
+  restore: guarded(async (entry) => {
+    await api("POST", `entries/${entry.id}/restore`);
+    await reload();
+  }),
+  showRemoved: guarded(async (removed) => {
+    history = { entries: [], more: false, removed };
+    await reload();
+    document.querySelector("#removed")?.focus();
+  }),
+  more: guarded(async () => {
+    const page = await api("GET", historyPath(history.entries.at(-1)));
+    history = { ...history, more: page.more, entries: [...history.entries, ...page.entries] };
+    render();
+  }),
+};
+
+document.querySelector("#add").addEventListener("click", taskActions.add);
+dialog.addEventListener("close", restoreFocus);
+for (const button of tabs) {
+  button.addEventListener("click", guarded(async () => {
+    tab = button.dataset.tab;
+    await reload();
+    scrollTo(0, 0);
+  }));
+}
+
+// Jemand anderes kann inzwischen etwas abgehakt haben, und um Mitternacht wechselt die Fälligkeit.
+const refresh = guarded(async () => {
+  const reading = tab === "history" && history.entries.length > 50;
+  if (!document.hidden && !dialog.open && !reading) await reload();
+});
+document.addEventListener("visibilitychange", refresh);
+setInterval(refresh, 60000);
+
+try {
+  await reload();
+} catch (error) {
+  view.textContent = `Die App konnte nicht geladen werden: ${error.message}`;
+}

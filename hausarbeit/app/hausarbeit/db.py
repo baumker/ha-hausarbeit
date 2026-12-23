@@ -1,0 +1,109 @@
+"""SQLite-Datenbank mit nummerierten Schema-Updates."""
+
+import logging
+import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+log = logging.getLogger(__name__)
+
+# Jedes Update läuft genau einmal. Veröffentlichte Updates nie ändern, nur neue anhängen.
+MIGRATIONS = [
+    """
+    CREATE TABLE persons (
+      id INTEGER PRIMARY KEY,
+      ha_id TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      color INTEGER NOT NULL,
+      joined_at TEXT NOT NULL
+    );
+    -- effort sind die üblichen Minuten. rhythm sind Tage, NULL heißt „bei Bedarf“.
+    CREATE TABLE tasks (
+      id INTEGER PRIMARY KEY,
+      title TEXT NOT NULL,
+      symbol TEXT NOT NULL,
+      category TEXT NOT NULL,
+      effort INTEGER NOT NULL CHECK (effort > 0),
+      rhythm INTEGER CHECK (rhythm > 0),
+      added_at TEXT NOT NULL,
+      archived_at TEXT
+    );
+    -- points hält den Aufwand beim Abhaken fest, damit alte Punkte gleich bleiben,
+    -- wenn jemand später die Aufgabe ändert.
+    CREATE TABLE entries (
+      id INTEGER PRIMARY KEY,
+      task INTEGER NOT NULL REFERENCES tasks,
+      finished_at TEXT NOT NULL,
+      duration INTEGER NOT NULL CHECK (duration > 0),
+      points INTEGER NOT NULL CHECK (points > 0),
+      comment TEXT NOT NULL,
+      removed_at TEXT
+    );
+    CREATE INDEX entries_by_task ON entries (task, finished_at);
+    CREATE INDEX entries_by_time ON entries (finished_at, id);
+    -- Wer mitgemacht hat, eine Zeile je Person.
+    CREATE TABLE helpers (
+      entry INTEGER REFERENCES entries,
+      person INTEGER REFERENCES persons,
+      PRIMARY KEY (entry, person)
+    ) WITHOUT ROWID;
+    """,
+]
+
+
+class Database:
+    def __init__(self, path: Path, migrations=None):
+        self.path = Path(path)
+        self.migrations = MIGRATIONS if migrations is None else migrations
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._migrate()
+
+    def _open(self) -> sqlite3.Connection:
+        con = sqlite3.connect(self.path, timeout=10, isolation_level=None)
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA foreign_keys = ON")
+        return con
+
+    @contextmanager
+    def read(self):
+        with closing(self._open()) as con:
+            yield con
+
+    @contextmanager
+    def write(self):
+        """Alles im Block wird zusammen gespeichert oder gar nicht."""
+        with closing(self._open()) as con:
+            con.execute("BEGIN IMMEDIATE")
+            try:
+                yield con
+            except BaseException:
+                con.execute("ROLLBACK")
+                raise
+            con.execute("COMMIT")
+
+    def _migrate(self):
+        with closing(self._open()) as con:
+            version = con.execute("PRAGMA user_version").fetchone()[0]
+            target = len(self.migrations)
+            if version > target:
+                raise RuntimeError(
+                    f"Die Datenbank hat Version {version}, diese App kennt nur {target}. Bitte die App aktualisieren."
+                )
+            if version == target:
+                return
+            if version > 0:
+                self._backup(con, version)
+            for number, script in enumerate(self.migrations[version:], start=version + 1):
+                try:
+                    con.executescript(f"BEGIN IMMEDIATE;\n{script}\n;PRAGMA user_version = {number};\nCOMMIT;")
+                except sqlite3.Error:
+                    if con.in_transaction:
+                        con.execute("ROLLBACK")
+                    raise
+                log.info("Datenbank auf Version %s gebracht", number)
+
+    def _backup(self, con, version):
+        target = self.path.with_name(f"{self.path.stem}.v{version}.bak")
+        with closing(sqlite3.connect(target)) as copy:
+            con.backup(copy)
+        log.info("Sicherung vor dem Update: %s", target)

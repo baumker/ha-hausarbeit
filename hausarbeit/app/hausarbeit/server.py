@@ -1,0 +1,187 @@
+"""HTTP-Server: liefert die Oberfläche und die API aus."""
+
+import json
+import logging
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from . import __version__, entries, tasks
+from .config import Config
+from .db import Database
+from .errors import Rejected
+from .persons import ensure_person, list_persons
+
+log = logging.getLogger(__name__)
+
+MAX_BODY = 64 * 1024
+INGRESS_IP = "172.30.32.2"  # nur Home Assistant darf die App aufrufen
+WEB = Path(__file__).parent / "web"
+# Feste Liste statt Dateisuche: Was hier nicht steht, wird nicht ausgeliefert.
+STATIC = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/index.html": ("index.html", "text/html; charset=utf-8"),
+    **{
+        f"/{name}": (name, "text/javascript; charset=utf-8")
+        for name in ("app.js", "api.js", "dialogs.js", "dom.js", "format.js", "history.js", "tasks.js")
+    },
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+}
+
+
+def header_text(value: str | None) -> str:
+    """Home Assistant schickt Namen als UTF-8, http.server liest Header als Latin-1 („Jörg“ → „JÃ¶rg“)."""
+    if not value:
+        return ""
+    try:
+        return value.encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        return value
+
+
+class App(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, config: Config, db: Database, address: str = "0.0.0.0"):  # noqa: S104
+        self.config = config
+        self.db = db
+        super().__init__((address, config.port), Handler)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server: App
+    server_version = "Hausarbeit"
+    sys_version = ""
+
+    def log_message(self, format, *args):  # noqa: A002
+        log.debug("%s %s", self.address_string(), format % args)
+
+    def do_GET(self):
+        self.handle_request(self.get)
+
+    def do_POST(self):
+        self.handle_request(self.change)
+
+    do_PUT = do_POST
+    do_DELETE = do_POST
+
+    def handle_request(self, action):
+        url = urlsplit(self.path)
+        path = re.sub(r"/+", "/", url.path)
+        try:
+            if path != "/health" and not self.allowed():
+                raise Rejected("Nur über Home Assistant erreichbar", 403)
+            action(path, parse_qs(url.query))
+        except Rejected as error:
+            self.send_json({"error": str(error)}, error.status)
+        except Exception:
+            log.exception("Fehler bei %s %s", self.command, path)
+            self.send_json({"error": "Interner Fehler, Details stehen im Protokoll der App"}, 500)
+
+    def get(self, path: str, query: dict):
+        if path == "/health":
+            self.send_json({"status": "ok"})
+        elif path == "/api/state":
+            self.send_json(self.state())
+        elif path == "/api/entries":
+            self.send_json(self.history(query))
+        elif path in STATIC:
+            name, content_type = STATIC[path]
+            self.send_body(200, (WEB / name).read_bytes(), content_type)
+        else:
+            raise Rejected("Nicht gefunden", 404)
+
+    def change(self, path: str, query: dict):
+        data = self.read_json()
+        me = self.person()["id"]
+        # Aus /api/tasks/7/archive wird ("POST /api/tasks/:id/archive", 7).
+        number = re.search(r"/([0-9]{1,18})(?=/|$)", path)
+        item = int(number[1]) if number else 0
+        route = f"{self.command} {path.replace(number[0], '/:id', 1) if number else path}"
+        result = {}
+        with self.server.db.write() as con:
+            match route:
+                case "POST /api/tasks":
+                    result["id"] = tasks.create(con, data)
+                case "PUT /api/tasks/:id":
+                    tasks.update(con, item, data)
+                case "POST /api/tasks/:id/archive":
+                    tasks.set_archived(con, item, True)
+                case "POST /api/tasks/:id/restore":
+                    tasks.set_archived(con, item, False)
+                case "POST /api/starter-set":
+                    tasks.add_starter_set(con)
+                case "POST /api/entries":
+                    result["id"] = entries.create(con, data, me)
+                case "PUT /api/entries/:id":
+                    entries.update(con, item, data)
+                case "DELETE /api/entries/:id":
+                    entries.set_removed(con, item, True)
+                case "POST /api/entries/:id/restore":
+                    entries.set_removed(con, item, False)
+                case _:
+                    raise Rejected("Nicht gefunden", 404)
+        self.send_json(result)
+
+    def read_json(self) -> dict:
+        # Fremde Webseiten können JSON nicht ohne Rückfrage des Browsers schicken, einfache Formulare schon.
+        if self.headers.get_content_type() != "application/json":
+            raise Rejected("JSON erwartet", 415)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = -1
+        if not 0 <= length <= MAX_BODY:
+            raise Rejected("Anfrage ist zu groß oder ohne gültige Länge", 413)
+        try:
+            data = json.loads(self.rfile.read(length))
+        except ValueError:
+            data = None
+        if not isinstance(data, dict):
+            raise Rejected("Ungültige Anfrage")
+        return data
+
+    def history(self, query: dict) -> dict:
+        before = None
+        if "before" in query:
+            finished_at, _, entry = query["before"][0].rpartition("_")
+            if not entry.isdecimal() or len(entry) > 18:
+                raise Rejected("Ungültige Seite")
+            before = (finished_at, int(entry))
+        with self.server.db.read() as con:
+            return entries.history(con, removed=query.get("removed") == ["1"], before=before)
+
+    def allowed(self) -> bool:
+        return self.server.config.dev or self.client_address[0] == INGRESS_IP
+
+    def person(self) -> dict:
+        user_id = self.headers.get("X-Remote-User-Id")
+        name = header_text(self.headers.get("X-Remote-User-Display-Name") or self.headers.get("X-Remote-User-Name"))
+        if not user_id and self.server.config.dev:
+            user_id, name = "dev", "Testperson"
+        if not user_id:
+            raise Rejected("Home Assistant hat keine angemeldete Person übermittelt", 401)
+        return ensure_person(self.server.db, user_id, name)
+
+    def state(self) -> dict:
+        me = self.person()
+        with self.server.db.read() as con:
+            return {
+                "version": __version__,
+                "me": me,
+                "persons": list_persons(con),
+                "tasks": tasks.list_tasks(con),
+            }
+
+    def send_json(self, data, status=200):
+        self.send_body(status, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+
+    def send_body(self, status, body: bytes, content_type: str):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store" if content_type.startswith("application/json") else "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)

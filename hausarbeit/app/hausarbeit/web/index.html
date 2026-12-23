@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hausarbeit</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Hausarbeit</h1>
+    <button type="button" id="add" hidden>+ Aufgabe</button>
+  </header>
+  <main id="view"><p>Lade …</p></main>
+  <footer id="version"></footer>
+  <nav aria-label="Bereiche">
+    <button type="button" data-tab="tasks" aria-current="page">Aufgaben</button>
+    <button type="button" data-tab="history">Verlauf</button>
+  </nav>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+</body>
+</html>

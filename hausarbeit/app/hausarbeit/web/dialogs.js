@@ -1,0 +1,200 @@
+import { api } from "./api.js";
+import { h, showToast } from "./dom.js";
+import * as format from "./format.js";
+
+const dialog = document.querySelector("#dialog");
+let trigger;
+
+// Ein Formular im Dialog. submit() liefert erst true, wenn gespeichert wurde.
+function openForm(title, fields, submitLabel, submit, extra) {
+  const error = h("p", { className: "error", role: "alert" });
+  const save = h("button", { type: "submit", className: "primary" }, submitLabel);
+  const form = h(
+    "form",
+    {
+      onsubmit: async (event) => {
+        event.preventDefault();
+        save.disabled = true;
+        error.textContent = "";
+        try {
+          await submit();
+          dialog.close();
+        } catch (problem) {
+          error.textContent = problem.message;
+        } finally {
+          save.disabled = false;
+        }
+      },
+    },
+    h("h2", { id: "dialog-title" }, title),
+    fields,
+    error,
+    h("div", { className: "actions" }, h("button", { type: "button", onclick: () => dialog.close() }, "Abbrechen"), save),
+    extra,
+  );
+  trigger = document.activeElement?.id;
+  dialog.replaceChildren(form);
+  if (!dialog.open) dialog.showModal();
+}
+
+// Die Liste wird nach dem Speichern neu aufgebaut, darum wird das Element über seine id wiedergefunden.
+export const restoreFocus = () => trigger && document.getElementById(trigger)?.focus();
+
+const field = (label, input, hint) =>
+  h("label", { className: "field" }, h("span", {}, label), input, hint && h("small", {}, hint));
+
+const minutesInput = (value) =>
+  h("input", { type: "number", inputMode: "numeric", min: 1, max: 1440, required: true, value });
+
+function entryFields(entry, persons) {
+  const start = format.inputTime(new Date(entry.finished_at ?? Date.now()));
+  const when = h("input", { type: "datetime-local", required: true, value: start, max: format.inputTime(new Date()) });
+  const minutes = minutesInput(entry.duration);
+  const note = h("input", { type: "text", maxLength: 500, value: entry.comment ?? "" });
+  const boxes = persons
+    .map((person) =>
+      h("input", { type: "checkbox", value: person.id, checked: entry.persons.includes(person.id) }));
+  const names = new Map(persons.map((person) => [person.id, person.name]));
+  return {
+    elements: [
+      h(
+        "fieldset",
+        {},
+        h("legend", {}, "Wer?"),
+        h("div", { className: "chips" }, boxes.map((box) => h("label", {}, box, h("span", {}, names.get(Number(box.value)))))),
+      ),
+      field("Wann?", when),
+      field("Dauer in Minuten", minutes, entry.id ? null : "Ändert nichts an den Punkten."),
+      field("Notiz", note),
+    ],
+    read: () => ({
+      persons: boxes.filter((box) => box.checked).map((box) => Number(box.value)),
+      duration: Number(minutes.value),
+      comment: note.value,
+      // Unverändert heißt: Zeitpunkt samt Sekunden behalten, bei neuen Einträgen jetzt.
+      ...(when.value === start ? {} : { finished_at: new Date(when.value).toISOString() }),
+    }),
+  };
+}
+
+export function openTask(task, state, { reload, onDone }) {
+  const form = entryFields({ duration: task.effort, persons: [state.me.id] }, state.persons);
+  openForm(
+    `${task.symbol} ${task.title}`.trim(),
+    [h("p", { className: "muted" }, `${format.rhythm(task.rhythm)} · ${format.due(task)}`), form.elements],
+    "Erledigt",
+    async () => onDone(task, await api("POST", "entries", { task: task.id, ...form.read() })),
+    h("button", { type: "button", className: "link", onclick: () => editTask(task, state, reload) }, "Aufgabe bearbeiten"),
+  );
+}
+
+export function editEntry(entry, state, reload) {
+  const form = entryFields(entry, state.persons);
+  const remove = async () => {
+    try {
+      await api("DELETE", `entries/${entry.id}`);
+    } catch (problem) {
+      return showToast(problem.message);
+    }
+    dialog.close();
+    await reload();
+    showToast("Eintrag gelöscht", {
+      label: "Rückgängig",
+      run: async () => {
+        await api("POST", `entries/${entry.id}/restore`).catch((problem) => showToast(problem.message));
+        await reload();
+      },
+    });
+  };
+  openForm(
+    `${entry.symbol} ${entry.title}`.trim(),
+    form.elements,
+    "Speichern",
+    async () => {
+      await api("PUT", `entries/${entry.id}`, form.read());
+      await reload();
+    },
+    h("button", { type: "button", className: "link danger", onclick: remove }, "Eintrag löschen"),
+  );
+}
+
+const RHYTHMS = [1, 2, 3, 4, 7, 14, 30, 90, 180, 365];
+
+export function editTask(task, state, reload) {
+  const name = h("input", { type: "text", required: true, maxLength: 80, value: task?.title ?? "" });
+  const icon = h("input", { type: "text", maxLength: 16, value: task?.symbol ?? "", placeholder: "🧹" });
+  const minutes = minutesInput(task?.effort ?? 15);
+
+  const own = h("input", {
+    type: "number", inputMode: "numeric", min: 1, max: 3650, value: task?.rhythm ?? 7, ariaLabel: "Rhythmus in Tagen",
+  });
+  const current = task ? task.rhythm : 7;
+  const isOwn = current !== null && !RHYTHMS.includes(current);
+  const rhythm = h(
+    "select",
+    { onchange: () => toggle() },
+    h("option", { value: "", selected: current === null }, "Bei Bedarf"),
+    RHYTHMS.map((count) => h("option", { value: count, selected: count === current }, format.rhythm(count))),
+    h("option", { value: "own", selected: isOwn }, "Eigener Abstand in Tagen …"),
+  );
+
+  const categories = [...new Set(state.tasks.map((item) => item.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+  const newCategory = h("input", { type: "text", maxLength: 40, placeholder: "Name der Kategorie", ariaLabel: "Neue Kategorie" });
+  // Vor den Wert kommt ein Zeichen, damit eine Kategorie nie mit den festen Einträgen verwechselt wird.
+  const category = h(
+    "select",
+    { onchange: () => toggle() },
+    h("option", { value: "" }, "Keine"),
+    categories.map((item) => h("option", { value: `=${item}`, selected: item === task?.category }, item)),
+    h("option", { value: "new" }, "Neue Kategorie …"),
+  );
+
+  const toggle = () => {
+    own.hidden = own.disabled = rhythm.value !== "own";
+    own.required = !own.hidden;
+    newCategory.hidden = newCategory.disabled = category.value !== "new";
+    newCategory.required = !newCategory.hidden;
+  };
+  toggle();
+
+  const archive = async () => {
+    try {
+      await api("POST", `tasks/${task.id}/archive`);
+    } catch (problem) {
+      return showToast(problem.message);
+    }
+    dialog.close();
+    await reload();
+    showToast(`${task.title} archiviert`, {
+      label: "Rückgängig",
+      run: async () => {
+        await api("POST", `tasks/${task.id}/restore`).catch((problem) => showToast(problem.message));
+        await reload();
+      },
+    });
+  };
+
+  openForm(
+    task ? "Aufgabe bearbeiten" : "Neue Aufgabe",
+    [
+      h("div", { className: "row" }, field("Name", name), h("div", { className: "narrow" }, field("Symbol", icon))),
+      field("Wie oft?", rhythm),
+      own,
+      field("Üblicher Aufwand in Minuten", minutes, "Eine Minute gibt einen Punkt."),
+      field("Kategorie", category),
+      newCategory,
+    ],
+    "Speichern",
+    async () => {
+      await api(task ? "PUT" : "POST", task ? `tasks/${task.id}` : "tasks", {
+        title: name.value,
+        symbol: icon.value,
+        effort: Number(minutes.value),
+        rhythm: rhythm.value === "" ? null : Number(rhythm.value === "own" ? own.value : rhythm.value),
+        category: category.value === "new" ? newCategory.value : category.value.slice(1),
+      });
+      await reload();
+    },
+    task && h("button", { type: "button", className: "link danger", onclick: archive }, "Aufgabe archivieren"),
+  );
+}
