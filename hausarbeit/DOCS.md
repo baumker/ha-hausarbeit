@@ -37,7 +37,7 @@ Unter ⚙ stellst du die Uhrzeit ein und wählst für jede Person ihr Handy. Zur
 - **Rangliste:** Sie startet jeden Monat neu. Wer vorne liegt, bekommt am Monatsende einen Pokal, bei Gleichstand alle Ersten. Die ewige Liste zählt alles.
 - **Aktivität und Wochentage:** Sie zeigen die eingetragenen Minuten der letzten 26 Wochen.
 
-Unter „Bilder hochladen“ legst du eigene Bilder für die zehn Stufen und den Pokal ab. Wählst du mehrere auf einmal, bestimmt die Nummer im Dateinamen den Platz, etwa `04.png`, und `pokal.png` ist der Pokal. Größere Bilder verkleinert die App auf 256 × 256 Pixel. Die Bilder bleiben auf deinem Home Assistant.
+Die Figuren und der Pokal sind schon dabei. Unter „Eigene Bilder“ kannst du sie durch andere ersetzen und auch wieder zurückwechseln. Wählst du mehrere auf einmal, bestimmt die Nummer im Dateinamen den Platz, etwa `04.png`, und `pokal.png` ist der Pokal. Größere Bilder verkleinert die App auf 256 × 256 Pixel. Die Bilder bleiben auf deinem Home Assistant.
 
 ## Sensor
 

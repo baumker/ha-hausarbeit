@@ -36,6 +36,11 @@ def save(con, slot: int, data: dict):
     )
 
 
+def remove_all(con):
+    """Danach zeigt die App wieder die mitgelieferten Figuren."""
+    con.execute("DELETE FROM images")
+
+
 def check(png: bytes):
     if len(png) > MAX_BYTES:
         raise Rejected("Bild ist zu groß", 413)

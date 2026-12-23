@@ -141,6 +141,8 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.get("/api/images/3", user), (200, png))
         self.assertEqual(self.get("/api/images/4", user)[0], 404)
         self.assertEqual(list(self.call("GET", "/api/stats")[1]["images"]), ["3"])
+        self.assertEqual(self.call("DELETE", "/api/images")[0], 200)
+        self.assertEqual(self.call("GET", "/api/stats")[1]["images"], {})
         for path in ("/api/stats", "/api/export"):
             self.assertEqual(self.get(path)[0], 401)
         self.assertEqual(self.get("/api/export?vor-import=1", user)[0], 404)

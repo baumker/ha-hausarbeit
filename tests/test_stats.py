@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
 
-from hausarbeit import clock, entries, images, stats, tasks, transfer
+from hausarbeit import clock, entries, images, server, stats, tasks, transfer
 from hausarbeit.db import MIGRATIONS, Database
 from hausarbeit.errors import Rejected
 
@@ -101,6 +101,12 @@ class ImageTest(DataTest):
         with self.db.read() as con:
             self.assertEqual(images.load(con, 11), PNG)
             self.assertEqual(list(images.versions(con)), [11])
+
+    def test_every_stage_has_a_figure(self):
+        names = [f"/figures/{slot}.png" for slot in range(1, len(stats.STAGES) + 2)]
+        self.assertEqual([name for name in server.STATIC if name.startswith("/figures/")], names)
+        for name in names:
+            images.check((server.WEB / name[1:]).read_bytes())
 
     def test_only_small_pngs(self):
         large = PNG[:16] + (257).to_bytes(4) + PNG[20:]

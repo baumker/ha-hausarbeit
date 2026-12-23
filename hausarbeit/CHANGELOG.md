@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- Zehn Pixelfrösche und ein Pokal sind fest eingebaut. Eigene Bilder gehen weiterhin.
+
 ## 0.5.1
 
 - Sensor `sensor.hausarbeit_faellig` für eigene Automationen und Dashboards.

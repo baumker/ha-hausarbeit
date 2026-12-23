@@ -38,6 +38,8 @@ STATIC = {
             "tasks.js",
         )
     },
+    # Mitgelieferte Figuren, solange niemand eigene hochgeladen hat.
+    **{f"/figures/{slot}.png": (f"figures/{slot}.png", "image/png") for slot in range(1, images.CUP + 1)},
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
 
@@ -151,6 +153,8 @@ class Handler(BaseHTTPRequestHandler):
                     entries.set_removed(con, item, False)
                 case "PUT /api/images/:id":
                     images.save(con, item, data)
+                case "DELETE /api/images":
+                    images.remove_all(con)
                 case "POST /api/import":
                     transfer.replace(con, data, self.server.config.data_dir)
                 case "PUT /api/settings":

@@ -19,11 +19,10 @@ const iso = (date) => date.toISOString().slice(0, 10);
 const shift = (date, days) => new Date(date.getTime() + days * DAY);
 const weekday = (date) => (date.getUTCDay() + 6) % 7; // Montag ist 0
 
-function figure(stats, slot, title, fallback = slot) {
+function figure(stats, slot, title) {
   const added = stats.images[slot];
-  return added
-    ? h("img", { className: "figure", src: `api/images/${slot}?v=${encodeURIComponent(added)}`, alt: title })
-    : h("div", { className: "figure", ariaHidden: "true" }, fallback);
+  const src = added ? `api/images/${slot}?v=${encodeURIComponent(added)}` : `figures/${slot}.png`;
+  return h("img", { className: "figure", src, alt: title });
 }
 
 function segments(name, options, selected, choose) {
@@ -95,7 +94,7 @@ function pastMonths(stats, open, remember) {
       return h(
         "li",
         { className: "task rank" },
-        figure(stats, CUP, "Pokal", "🏆"),
+        figure(stats, CUP, "Pokal"),
         h(
           "span",
           { className: "text" },
@@ -206,7 +205,7 @@ function collection(stats, me, openUpload) {
         index <= me.stage ? figure(stats, index + 1, "") : h("div", { className: "figure", ariaHidden: "true" }, "?"),
         h("span", {}, index <= me.stage ? stage.title : `Ab Level ${stage.level}`),
       ))),
-    h("button", { type: "button", id: "images", onclick: openUpload }, "Bilder hochladen"),
+    h("button", { type: "button", id: "images", onclick: openUpload }, "Eigene Bilder"),
   ];
 }
 
@@ -257,7 +256,7 @@ export function openImages(stats, reload) {
     const tile = h(
       "label",
       {},
-      figure(stats, slot, "", slot === CUP ? "🏆" : slot),
+      figure(stats, slot, ""),
       h("span", {}, name),
       h("input", { type: "file", accept: "image/*", ariaLabel: `Bild für ${name}`, onchange: (event) => choose(slot, event.target.files[0]) }),
     );
@@ -294,7 +293,7 @@ export function openImages(stats, reload) {
   });
 
   openForm(
-    "Bilder",
+    "Eigene Bilder",
     [
       field("Mehrere auf einmal", several, "Die Nummer im Dateinamen bestimmt den Platz, etwa 04.png. Der Pokal heißt pokal.png."),
       h("p", { className: "muted" }, "Oder tippe auf einen einzelnen Platz:"),
@@ -306,5 +305,15 @@ export function openImages(stats, reload) {
       for (const [slot, png] of chosen) await api("PUT", `images/${slot}`, { png });
       await reload();
     },
+    Object.keys(stats.images).length > 0 &&
+      h("button", { type: "button", className: "link", onclick: async () => {
+        try {
+          await api("DELETE", "images");
+          document.querySelector("#dialog").close();
+          await reload();
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      } }, "Mitgelieferte Figuren verwenden"),
   );
 }
