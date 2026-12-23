@@ -3,9 +3,10 @@
 Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ihr hakt ab, was erledigt ist, bekommt fällige Aufgaben aufs Handy und steigt mit Punkten von der Staubquappe zur Haushaltslegende auf.
 
 <p>
-<img src="docs/aufgaben.png" width="270" alt="Aufgabenliste mit fälligen Aufgaben, Raumfilter und Haken zum Abhaken">
-<img src="docs/level.png" width="270" alt="Level mit Pixelfrosch, Fortschritt und Rangliste des Monats">
-<img src="docs/auswertung.png" width="270" alt="Heatmap der letzten 26 Wochen und Minuten je Wochentag">
+<img src="docs/aufgaben.png" width="205" alt="Aufgabenliste mit fälligen Aufgaben, Raumfilter und Haken zum Abhaken">
+<img src="docs/level.png" width="205" alt="Level mit Pixelfrosch, Fortschritt und Rangliste des Monats">
+<img src="docs/auswertung.png" width="205" alt="Heatmap der letzten 26 Wochen und Minuten je Wochentag">
+<img src="docs/startset.png" width="205" alt="Startset, aus dem ihr Aufgaben auswählt">
 </p>
 
 *Die Bilder zeigen erfundene Daten.*
