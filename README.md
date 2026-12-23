@@ -1,16 +1,76 @@
 # Hausarbeit
 
-Eine kleine App für Home Assistant: Hausarbeit abhaken, erinnert werden und mit Punkten aufsteigen.
+Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ihr hakt ab, was erledigt ist, bekommt fällige Aufgaben aufs Handy und steigt mit Punkten von der Staubquappe zur Haushaltslegende auf.
 
-> **Stand:** Version 1 ist vollständig: abhaken, Verlauf, Erinnerungen aufs Handy, Punkte und Level, Auswertung, Export und Import. Jetzt wird sie im Alltag erprobt.
+<p>
+<img src="docs/aufgaben.png" width="270" alt="Aufgabenliste mit fälligen Aufgaben, Raumfilter und Haken zum Abhaken">
+<img src="docs/level.png" width="270" alt="Level mit Pixelfrosch, Fortschritt und Rangliste des Monats">
+<img src="docs/auswertung.png" width="270" alt="Heatmap der letzten 26 Wochen und Minuten je Wochentag">
+</p>
+
+*Die Bilder zeigen erfundene Daten.*
+
+> **Stand:** Alle Funktionen für Version 1 sind da. Als Nächstes wird die App im Alltag erprobt, Fehler sind also noch möglich.
+
+## Funktionen
+
+### Aufgaben
+
+- **Mit einem Tipp abhaken** und bei Bedarf gleich wieder rückgängig machen.
+- **Fester Rhythmus:** Jede Aufgabe ist nach so vielen Tagen wieder dran, wie ihr einstellt. Aufgaben ohne Rhythmus gelten als „bei Bedarf“.
+- **Auf einen Blick:** Die Liste zeigt zuerst, was jetzt dran ist. Ein Balken zeigt, wie frisch eine Aufgabe erledigt ist.
+- **Räume aus Home Assistant:** Ihr ordnet Aufgaben euren Räumen oder eigenen Bereichen zu und filtert danach.
+- **Nachtragen:** Zeitpunkt, Dauer, Notiz und mehrere Personen lassen sich angeben.
+- **Startset:** Zwölf übliche Aufgaben für den schnellen Anfang, dazu eine Emoji-Auswahl für eigene.
+- **Verlauf:** Jeder Eintrag lässt sich ändern, löschen und zurückholen.
+
+### Erinnerungen aufs Handy
+
+- **Einmal am Tag** zur eingestellten Uhrzeit, mit einer Nachricht für jede der drei am längsten fälligen Aufgaben. Weitere stehen in einer Sammelnachricht.
+- **„Erledigt“-Knopf in der Nachricht:** Abhaken geht, ohne die App zu öffnen. Danach verschwindet die Nachricht auf allen Handys.
+- **Erst zu Hause:** Auf Wunsch wartet die Erinnerung, bis die Person heimkommt.
+- **Testnachricht** in den Einstellungen, um Handy und Knopf zu prüfen.
+
+### Punkte und Level
+
+- **Eine Minute Aufwand gibt einen Punkt.** Wer etwas zusammen macht, teilt sich die Punkte. Minuspunkte gibt es nicht.
+- **Rangliste** für jeden Monat, mit Pokal für den ersten Platz, und eine ewige Liste mit allen Punkten.
+- **Zehn Figuren** schaltet ihr nach und nach frei. Ihr könnt sie auch durch eigene Bilder ersetzen.
+
+<table>
+<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/1.png" width="96" alt=""><br><b>Staubquappe</b><br>ab 0 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/2.png" width="96" alt=""><br><b>Krümeljäger</b><br>ab 300 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/3.png" width="96" alt=""><br><b>Lappenlehrling</b><br>ab 1.000 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/4.png" width="96" alt=""><br><b>Besenknappe</b><br>ab 2.100 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/5.png" width="96" alt=""><br><b>Wäscheritter</b><br>ab 3.600 Punkten</td></tr>
+<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/6.png" width="96" alt=""><br><b>Schrubbmagier</b><br>ab 5.500 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/7.png" width="96" alt=""><br><b>Müllbezwinger</b><br>ab 7.800 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/8.png" width="96" alt=""><br><b>Küchenkommandant</b><br>ab 10.500 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/9.png" width="96" alt=""><br><b>Putzpaladin</b><br>ab 13.600 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/10.png" width="96" alt=""><br><b>Haushaltslegende</b><br>ab 17.100 Punkten</td></tr>
+</table>
+
+### Auswertung
+
+- **Anteile pro Person** für diese Woche und diesen Monat.
+- **Heatmap** der letzten 26 Wochen, für alle zusammen oder einzeln.
+- **Wochentage:** Wer macht an welchem Tag im Durchschnitt wie viel?
+
+### Home Assistant und Daten
+
+- **Kein eigener Login:** Home Assistant sagt der App, wer sie gerade benutzt.
+- **Alles bleibt bei euch:** Die Daten liegen auf eurem Home Assistant und sind Teil seiner Backups.
+- **Export und Import** aller Daten als eine Datei. Vor jedem Import sichert die App den alten Stand.
+- **Sensor** `sensor.hausarbeit_faellig` mit der Zahl der fälligen Aufgaben, für Dashboards und Automationen.
+- **Hell und dunkel**, passend zur Einstellung des Geräts, auf dem Handy und am Computer.
 
 ## Installation
 
-1. In Home Assistant unter **Einstellungen → Apps → App Store → ⋮ → Repositories** die Adresse dieses Repos hinzufügen.
-2. **Hausarbeit** installieren und starten.
-3. „In Seitenleiste anzeigen“ einschalten.
+Voraussetzung ist Home Assistant OS. Für die Erinnerungen braucht jedes Handy die Companion-App von Home Assistant. Entwickelt ist der „Erledigt“-Knopf für Android.
 
-Voraussetzung ist Home Assistant OS.
+1. In Home Assistant unter **Einstellungen → Apps → App Store → ⋮ → Repositories** diese Adresse hinzufügen: `https://github.com/baumker/ha-hausarbeit`
+2. **Hausarbeit** installieren und starten. Das kann ein paar Minuten dauern, weil Home Assistant die App selbst baut.
+3. **In Seitenleiste anzeigen** einschalten.
+
+## Erste Schritte
+
+1. Alle öffnen die App einmal mit dem eigenen Benutzer. Danach stehen sie zur Auswahl.
+2. Das Startset übernehmen oder eigene Aufgaben anlegen.
+3. Unter ⚙ Uhrzeit und Handys einstellen und auf **Testen** tippen.
+
+Mehr Einzelheiten stehen in der [Anleitung](hausarbeit/DOCS.md), alle Änderungen im [Änderungsprotokoll](hausarbeit/CHANGELOG.md).
 
 ## Entwickeln
 
