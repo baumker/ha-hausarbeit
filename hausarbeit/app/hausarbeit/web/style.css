@@ -186,6 +186,11 @@ input:not([type="checkbox"]), select {
 fieldset .link { justify-self: start; padding: 0; }
 .chips label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 0.375rem; }
 .chips label:has(:checked) { border-color: var(--accent); }
+.pack label { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.25rem 0; }
+.pack legend { width: 100%; border-bottom: 1px solid var(--line); font-weight: 600; }
+.pack input { flex: none; }
+.pack .text { min-width: 0; }
+.pack .meta { display: block; }
 .actions { display: flex; gap: 0.75rem; }
 .actions button { flex: 1; }
 form h3 { margin: 0.5rem 0 0; font-size: 1rem; }

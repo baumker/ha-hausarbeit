@@ -20,8 +20,9 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 - **Fester Rhythmus:** Jede Aufgabe ist nach so vielen Tagen wieder dran, wie ihr einstellt. Aufgaben ohne Rhythmus gelten als „bei Bedarf“.
 - **Auf einen Blick:** Die Liste zeigt zuerst, was jetzt dran ist. Ein Balken zeigt, wie frisch eine Aufgabe erledigt ist.
 - **Räume aus Home Assistant:** Ihr ordnet Aufgaben einem oder mehreren Räumen oder eigenen Bereichen zu und filtert danach.
+- **Saison:** Aufgaben wie Rasen mähen oder Schnee räumen gibt es nur in ihren Monaten.
 - **Nachtragen:** Zeitpunkt, Dauer, Notiz und mehrere Personen lassen sich angeben.
-- **Startset:** Übliche Aufgaben für den schnellen Anfang, passend zu euren Räumen, dazu eine Emoji-Auswahl für eigene.
+- **Startset:** 37 übliche Aufgaben zum Auswählen, passend zu euren Räumen, dazu eine Emoji-Auswahl für eigene.
 - **Verlauf:** Jeder Eintrag lässt sich ändern, löschen und zurückholen.
 
 ### Erinnerungen aufs Handy

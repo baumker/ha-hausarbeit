@@ -1,5 +1,5 @@
 import { api } from "./api.js";
-import { editEntry, editTask, openTask, restoreFocus } from "./dialogs.js";
+import { editEntry, editTask, openStarter, openTask, restoreFocus } from "./dialogs.js";
 import { showToast } from "./dom.js";
 import { renderHistory } from "./history.js";
 import { openImages, renderLevel } from "./level.js";
@@ -13,6 +13,7 @@ const tabs = [...document.querySelectorAll("nav button")];
 let state;
 let tab = "tasks";
 let place = "";
+let restingOpen = false;
 let stats;
 let choice = { board: "month", who: "all", period: "week", past: false };
 let history = { entries: [], more: false, removed: false };
@@ -87,10 +88,8 @@ const taskActions = {
     await api("POST", `tasks/${task.id}/restore`);
     await reload();
   }),
-  starterSet: guarded(async () => {
-    await api("POST", "starter-set");
-    await reload();
-  }),
+  starterSet: guarded(() => openStarter(reload)),
+  restingOpen: (open = restingOpen) => (restingOpen = open),
 };
 
 const historyActions = {

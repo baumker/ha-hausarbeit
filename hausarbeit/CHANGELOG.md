@@ -3,7 +3,8 @@
 ## 0.8.0
 
 - Eine Aufgabe kann mehrere Räume oder Bereiche haben, zum Beispiel Staubsaugen in allen Räumen.
-- Das Startset nutzt eure Räume aus Home Assistant.
+- Saison in Monaten: Außerhalb davon ist eine Aufgabe ausgeblendet, nicht fällig und erinnert nicht.
+- Neues Startset mit 37 Aufgaben in vier Paketen. Ihr wählt aus, was ihr übernehmt, es nutzt eure Räume aus Home Assistant und verteilt die ersten Termine.
 
 ## 0.7.0
 

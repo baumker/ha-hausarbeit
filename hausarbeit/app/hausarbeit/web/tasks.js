@@ -59,7 +59,9 @@ function placeFilter(places, place, choose) {
 
 export function renderTasks(state, place, actions) {
   const places = placesOf(state);
-  const active = state.tasks.filter((task) => !task.archived && (!place || task.places.includes(place)));
+  const here = state.tasks.filter((task) => !task.archived && (!place || task.places.includes(place)));
+  const active = here.filter((task) => task.in_season);
+  const resting = here.filter((task) => !task.in_season);
   const archived = state.tasks.filter((task) => task.archived);
   if (!state.tasks.length) {
     return [
@@ -67,8 +69,8 @@ export function renderTasks(state, place, actions) {
         "section",
         { className: "empty" },
         h("h2", {}, "Womit fangt ihr an?"),
-        h("p", {}, "Das Startset enthält übliche Aufgaben mit Rhythmus und Aufwand. Ihr könnt jede davon ändern oder archivieren."),
-        h("button", { type: "button", className: "primary", onclick: actions.starterSet }, "Startset übernehmen"),
+        h("p", {}, "Das Startset enthält übliche Aufgaben mit Rhythmus und Aufwand. Ihr wählt aus, was zu euch passt, und könnt später alles ändern."),
+        h("button", { type: "button", className: "primary", onclick: actions.starterSet }, "Startset ansehen"),
         h("button", { type: "button", className: "link", onclick: actions.add }, "Eigene Aufgabe anlegen"),
       ),
     ];
@@ -87,6 +89,13 @@ export function renderTasks(state, place, actions) {
       .filter(([, tasks]) => tasks.length)
       .map(([title, tasks]) =>
         h("section", {}, h("h2", {}, title, " ", h("small", {}, tasks.length)), h("ul", {}, tasks.map((task) => row(task, actions))))),
+    resting.length > 0 &&
+      h(
+        "details",
+        { open: actions.restingOpen(), ontoggle: (event) => actions.restingOpen(event.target.open) },
+        h("summary", {}, `Gerade keine Saison (${resting.length})`),
+        h("ul", {}, resting.map((task) => row(task, actions))),
+      ),
     archived.length > 0 &&
       h(
         "details",

@@ -152,6 +152,12 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.get("/api/export?vor-import=1", user)[0], 200)
         self.assertEqual(self.call("POST", "/api/import", {})[0], 400)
 
+    def test_starter_set(self):
+        packs = self.call("GET", "/api/starter-set")[1]["packs"]
+        titles = [task["title"] for task in packs[0]["tasks"]]
+        self.assertEqual(self.call("POST", "/api/starter-set", {"titles": titles})[0], 200)
+        self.assertEqual(len(self.call("GET", "/api/state")[1]["tasks"]), len(titles))
+
     def test_changes_need_json(self):
         # So kann keine fremde Webseite über ein einfaches Formular etwas ändern.
         self.assertEqual(self.call("POST", "/api/starter-set", content_type="text/plain")[0], 415)

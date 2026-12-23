@@ -9,11 +9,35 @@ from .errors import Rejected
 MAX_PLACES = 50
 
 
-def due_date(rhythm: int | None, last_done: date | None, added: date) -> date | None:
-    """Ohne Rhythmus nie fällig, neue Aufgaben sofort, sonst letzte Erledigung plus Rhythmus."""
+def due_date(rhythm: int | None, last_done: date | None, first_due: date) -> date | None:
+    """Ohne Rhythmus nie fällig, sonst letzte Erledigung plus Rhythmus."""
     if rhythm is None:
         return None
-    return last_done + timedelta(days=rhythm) if last_done else added
+    return last_done + timedelta(days=rhythm) if last_done else first_due
+
+
+def in_season(season: tuple[int, int] | None, day: date) -> bool:
+    """Eine Saison sind zwei Monate, beide eingeschlossen. (12, 3) reicht über den Jahreswechsel."""
+    if season is None:
+        return True
+    start, end = season
+    return start <= day.month <= end if start <= end else day.month >= start or day.month <= end
+
+
+def due_in_season(due: date, season: tuple[int, int] | None, today: date) -> date:
+    """Verschiebt einen Termin in die Saison. Was in der letzten liegen blieb, beginnt mit der nächsten neu."""
+    while season:
+        if not in_season(season, due):
+            due = _first_of_month(due, season[0])
+        after = _first_of_month(due, season[1] % 12 + 1)
+        if after > today:
+            break
+        due = after
+    return due
+
+
+def _first_of_month(after: date, month: int) -> date:
+    return date(after.year + (month <= after.month), month, 1)
 
 
 def list_tasks(con) -> list[dict]:
@@ -36,13 +60,13 @@ def list_due(con) -> list[dict]:
     return sorted(due, key=lambda task: task["due_in"])
 
 
-def create(con, data: dict) -> int:
+def create(con, data: dict, first_due: date | None = None) -> int:
     task = _check(data)
     places = _check_places(data)
     task_id = con.execute(
-        "INSERT INTO tasks (title, symbol, effort, rhythm, added_at)"
-        " VALUES (:title, :symbol, :effort, :rhythm, :added_at)",
-        {**task, "added_at": clock.to_text(clock.now())},
+        "INSERT INTO tasks (title, symbol, effort, rhythm, season_start, season_end, first_due, added_at)"
+        " VALUES (:title, :symbol, :effort, :rhythm, :season_start, :season_end, :first_due, :added_at)",
+        {**task, "first_due": first_due and first_due.isoformat(), "added_at": clock.to_text(clock.now())},
     ).lastrowid
     _set_places(con, task_id, dict.fromkeys(places))
     return task_id
@@ -52,7 +76,8 @@ def update(con, task_id: int, data: dict):
     find(con, task_id)
     places = _check_places(data)
     con.execute(
-        "UPDATE tasks SET title = :title, symbol = :symbol, effort = :effort, rhythm = :rhythm WHERE id = :id",
+        "UPDATE tasks SET title = :title, symbol = :symbol, effort = :effort, rhythm = :rhythm,"
+        " season_start = :season_start, season_end = :season_end WHERE id = :id",
         {**_check(data), "id": task_id},
     )
     areas = {row["name"]: row["area"] for row in con.execute("SELECT * FROM places WHERE task = ?", (task_id,))}
@@ -101,9 +126,19 @@ def find(con, task_id: int):
 
 def _as_dict(row, today: date) -> dict:
     last_done = clock.local_day(datetime.fromisoformat(row["last_done"])) if row["last_done"] else None
-    due = due_date(row["rhythm"], last_done, clock.local_day(datetime.fromisoformat(row["added_at"])))
+    added = clock.local_day(datetime.fromisoformat(row["added_at"]))
+    first_due = date.fromisoformat(row["first_due"]) if row["first_due"] else added
+    if row["rhythm"]:
+        # Wird der Rhythmus später kürzer, rückt auch der erste Termin nach vorne.
+        first_due = min(first_due, added + timedelta(days=row["rhythm"]))
+    season = (row["season_start"], row["season_end"]) if row["season_start"] else None
+    due = due_date(row["rhythm"], last_done, first_due)
+    if due:
+        due = due_in_season(due, season, today)
     return {
         **{key: row[key] for key in ("id", "title", "symbol", "effort", "rhythm")},
+        "season": season,
+        "in_season": in_season(season, today),
         "archived": row["archived_at"] is not None,
         "due_in": (due - today).days if due else None,
         "done_days_ago": (today - last_done).days if last_done else None,
@@ -114,7 +149,16 @@ def _check(data: dict) -> dict:
     rhythm = data.get("rhythm")
     if rhythm is not None:
         rhythm = fields.whole_number(rhythm, "Rhythmus", 1, fields.MAX_DAYS)
+    season = data.get("season")
+    if season is not None:
+        if not isinstance(season, list) or len(season) != 2:
+            raise Rejected("Saison: zwei Monate erwartet")
+        season = [fields.whole_number(month, "Saison", 1, 12) for month in season]
+        if season[1] % 12 + 1 == season[0]:
+            season = None  # zwölf Monate sind keine Saison
     return {
+        "season_start": season and season[0],
+        "season_end": season and season[1],
         "title": fields.text(data, "title", "Name", 80, required=True),
         "symbol": fields.text(data, "symbol", "Symbol", 16),
         "effort": fields.whole_number(data.get("effort"), "Aufwand", 1, fields.MAX_MINUTES),

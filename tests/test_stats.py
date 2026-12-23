@@ -154,6 +154,8 @@ class TransferTest(DataTest):
         for person in old["tables"]["persons"]:
             del person["phone"], person["reminded_on"]
         del old["tables"]["places"]
+        for column in ("season_start", "season_end", "first_due"):
+            del old["tables"]["tasks"][0][column]
         old["tables"]["tasks"][0]["category"] = "Bad"
         self.load(old)
         with self.db.read() as con:
@@ -183,6 +185,9 @@ class TransferTest(DataTest):
             broken(lambda d: rows(d, "entries").update(points=10**30)),
             broken(lambda d: rows(d, "tasks").update(effort="40")),
             broken(lambda d: rows(d, "tasks").update(title=None)),
+            broken(lambda d: rows(d, "tasks").update(season_start=4)),
+            broken(lambda d: rows(d, "tasks").update(season_start=4, season_end=13)),
+            broken(lambda d: rows(d, "tasks").update(first_due="bald")),
             broken(lambda d: rows(d, "images").update(png="PHN2Zz4=")),
             broken(lambda d: d["tables"].update(settings=[{"name": "reminder_time", "value": "abends"}])),
         ):

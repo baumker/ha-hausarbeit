@@ -5,7 +5,7 @@ import binascii
 import json
 import sqlite3
 import tempfile
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from . import clock, entries, fields, images, settings, stats, tasks
@@ -97,6 +97,10 @@ def _check(con):
     ):
         if con.execute(f"SELECT 1 FROM {table} WHERE {column} > ?", (limit,)).fetchone():
             raise ValueError("Zahl ist zu groß")
+    if con.execute("SELECT 1 FROM tasks WHERE (season_start IS NULL) <> (season_end IS NULL)").fetchone():
+        raise ValueError("Saison ist unvollständig")
+    for (day,) in con.execute("SELECT first_due FROM tasks WHERE first_due IS NOT NULL"):
+        date.fromisoformat(day)
     for (phone,) in con.execute("SELECT phone FROM persons WHERE phone IS NOT NULL"):
         if not PHONE.fullmatch(phone):
             raise ValueError("Handy ist ungültig")

@@ -105,6 +105,10 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/settings":
             self.person()
             self.send_json(self.settings())
+        elif path == "/api/starter-set":
+            self.person()
+            with self.server.db.read() as con:
+                self.send_json({"packs": starter.overview(con, self.rooms or {})})
         elif path == "/api/stats":
             me = self.person(query)
             with self.server.db.read() as con:
@@ -147,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
                 case "POST /api/tasks/:id/restore":
                     tasks.set_archived(con, item, False)
                 case "POST /api/starter-set":
-                    starter.add(con, self.rooms or {})
+                    starter.add(con, data, self.rooms or {})
                 case "POST /api/entries":
                     result["id"] = entries.create(con, data, me)
                 case "PUT /api/entries/:id":

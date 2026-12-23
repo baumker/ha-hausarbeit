@@ -74,6 +74,12 @@ MIGRATIONS = [
     ALTER TABLE tasks DROP COLUMN category;
     ALTER TABLE tasks DROP COLUMN area;
     """,
+    # Saison als erster und letzter Monat, leer heißt ganzjährig. first_due ist der erste Termin aus dem Startset.
+    """
+    ALTER TABLE tasks ADD COLUMN season_start INTEGER CHECK (season_start BETWEEN 1 AND 12);
+    ALTER TABLE tasks ADD COLUMN season_end INTEGER CHECK (season_end BETWEEN 1 AND 12);
+    ALTER TABLE tasks ADD COLUMN first_due TEXT;
+    """,
 ]
 
 

@@ -36,12 +36,17 @@ export function due(task) {
 export function rhythm(days) {
   if (days === null) return "Bei Bedarf";
   if (days === 1) return "Jeden Tag";
+  if (days === 365) return "Einmal im Jahr";
   return days % 7 === 0 && days < 60
     ? days === 7 ? "Jede Woche" : `Alle ${days / 7} Wochen`
     : `Alle ${days} Tage`;
 }
 
 export const places = (names) => (names.length < 3 ? names.join(", ") : `${names.length} Räume`);
+
+export const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+export const season = ([start, end]) => (start === end ? `Nur im ${MONTHS[start - 1]}` : `${MONTHS[start - 1]} bis ${MONTHS[end - 1]}`);
 
 // Wert für <input type="datetime-local"> in der Zeitzone des Geräts.
 export function inputTime(date) {

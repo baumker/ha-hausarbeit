@@ -81,7 +81,7 @@ export function openTask(task, state, { reload, onDone }) {
   const form = entryFields({ duration: task.effort, persons: [state.me.id] }, state.persons);
   openForm(
     `${task.symbol} ${task.title}`.trim(),
-    [h("p", { className: "muted" }, `${format.rhythm(task.rhythm)} · ${format.due(task)}`), form.elements],
+    [h("p", { className: "muted" }, `${format.rhythm(task.rhythm)} · ${format.due(task)}${task.season ? ` · ${format.season(task.season)}` : ""}`), form.elements],
     "Erledigt",
     async () => onDone(task, await api("POST", "entries", { task: task.id, ...form.read() })),
     h("button", { type: "button", className: "link", onclick: () => editTask(task, state, reload) }, "Aufgabe bearbeiten"),
@@ -191,7 +191,17 @@ export function editTask(task, state, reload, place = "") {
     chips("Eigene Bereiche", boxes.slice(state.rooms.length)),
   );
 
+  const month = (chosen, label) => format.MONTHS.map((name, index) => h("option", { value: index + 1, selected: index + 1 === chosen }, label(name)));
+  const seasonStart = h(
+    "select",
+    { onchange: () => toggle() },
+    h("option", { value: "" }, "Das ganze Jahr"),
+    month(task?.season?.[0], (name) => `Ab ${name}`),
+  );
+  const seasonEnd = h("select", { ariaLabel: "Letzter Monat der Saison" }, month(task?.season?.[1] ?? 10, (name) => `Bis Ende ${name}`));
+
   const toggle = () => {
+    seasonEnd.hidden = seasonStart.value === "";
     own.hidden = own.disabled = rhythm.value !== "own";
     own.required = !own.hidden;
   };
@@ -221,6 +231,8 @@ export function editTask(task, state, reload, place = "") {
       symbol.element,
       field("Wie oft?", rhythm),
       own,
+      field("Saison", seasonStart),
+      seasonEnd,
       field("Üblicher Aufwand in Minuten", minutes, "Eine Minute gibt einen Punkt."),
       names.length > 0 && places,
       field("Neuer Bereich", newPlace, "Für alles, was kein Raum in Home Assistant ist, etwa „Wäsche“."),
@@ -232,11 +244,14 @@ export function editTask(task, state, reload, place = "") {
         symbol: symbol.read(),
         effort: Number(minutes.value),
         rhythm: rhythm.value === "" ? null : Number(rhythm.value === "own" ? own.value : rhythm.value),
+        season: seasonStart.value === "" ? null : [Number(seasonStart.value), Number(seasonEnd.value)],
         places: [...boxes.filter((box) => box.checked).map((box) => box.value), newPlace.value.trim()].filter(Boolean),
       });
       await reload();
     },
-    task && h("button", { type: "button", className: "link danger", onclick: archive }, "Aufgabe archivieren"),
+    task
+      ? h("button", { type: "button", className: "link danger", onclick: archive }, "Aufgabe archivieren")
+      : h("button", { type: "button", className: "link", onclick: () => openStarter(reload).catch((problem) => showToast(problem.message)) }, "Aus dem Startset wählen"),
   );
 }
 
@@ -260,6 +275,49 @@ export function openImport(reload) {
       await api("POST", "import", data);
       await reload();
       showToast("Daten importiert");
+    },
+  );
+}
+
+export async function openStarter(reload) {
+  const { packs } = await api("GET", "starter-set");
+  const boxes = [];
+  const groups = packs.map((pack) => {
+    const own = pack.tasks.map((task) => h("input", { type: "checkbox", value: task.title, checked: pack.chosen && !task.known, disabled: task.known }));
+    boxes.push(...own);
+    const free = own.filter((box) => !box.disabled);
+    const all = h("input", { type: "checkbox", disabled: !free.length, onchange: () => { for (const box of free) box.checked = all.checked; } });
+    const update = () => {
+      const count = free.filter((box) => box.checked).length;
+      all.checked = count > 0 && count === free.length;
+      all.indeterminate = count > 0 && count < free.length;
+    };
+    update();
+    return h(
+      "fieldset",
+      { className: "pack", onchange: update },
+      h("legend", {}, h("label", {}, all, pack.title)),
+      pack.tasks.map((task, index) => {
+        const details = [format.rhythm(task.rhythm), format.minutes(task.effort), task.season && format.season(task.season), format.places(task.rooms)];
+        return h(
+          "label",
+          {},
+          own[index],
+          h("span", { className: "text" }, `${task.symbol} ${task.title}`, h("span", { className: "meta" }, task.known ? "Gibt es schon" : details.filter(Boolean).join(" · "))),
+        );
+      }),
+    );
+  });
+  openForm(
+    "Startset",
+    [
+      h("p", { className: "muted" }, "Die ersten Termine verteilt die App, damit nicht alles auf einmal dran ist. Ändern könnt ihr später alles."),
+      groups,
+    ],
+    "Übernehmen",
+    async () => {
+      await api("POST", "starter-set", { titles: boxes.filter((box) => box.checked).map((box) => box.value) });
+      await reload();
     },
   );
 }
