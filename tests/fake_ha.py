@@ -17,6 +17,7 @@ class FakeHomeAssistant:
         self.sent = []  # (Handy, Nachricht)
         self.missing = set()  # Handys, die Home Assistant nicht mehr kennt
         self.broken = set()  # Handys, bei denen das Senden scheitert
+        self.reason = "Fehler"  # Begründung dazu
         self.down = False
         self.version = "2026.12.3"
         self.resources = []
@@ -58,7 +59,7 @@ class FakeHomeAssistant:
                 if phone in fake.missing:
                     return self.answer({}, 400)
                 if phone in fake.broken:
-                    return self.answer({}, 500)
+                    return self.answer({"message": fake.reason}, 500)
                 fake.sent.append((phone, body))
                 self.answer([])
 

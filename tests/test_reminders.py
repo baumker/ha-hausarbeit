@@ -199,6 +199,25 @@ class ReminderTest(unittest.TestCase):
         self.assertEqual(self.history()[0]["persons"], [KIM])
         self.assertEqual(self.fake.take()[0][1]["message"], "Der Knopf funktioniert.")
 
+    def test_failed_test_message_says_why(self):
+        def attempt():
+            with self.assertLogs("hausarbeit.reminders", "WARNING") as logs, self.assertRaises(Rejected) as caught:
+                self.work.reminders.test(KIM)
+            return str(caught.exception), logs.output[0]
+
+        self.fake.broken = {"mobile_app_kim"}
+        self.fake.reason = f"Device(s) with webhook id(s) {'ab' * 32} not connected to local push notifications"
+        message, log = attempt()
+        self.assertIn("dauerhafte Verbindung", message)
+        self.assertIn("not connected to local push", log)
+        self.assertNotIn("abab", log)
+        self.fake.reason = "Etwas anderes"
+        self.assertIn("Etwas anderes", attempt()[0])
+        self.fake.missing = {"mobile_app_kim"}
+        self.assertIn("kennt dieses Handy nicht mehr", attempt()[0])
+        with mock.patch.object(self.work.ha, "notify", side_effect=TimeoutError):
+            self.assertIn("nicht rechtzeitig", attempt()[0])
+
     def wait_for(self, condition):
         end = time.monotonic() + 5
         while not condition():

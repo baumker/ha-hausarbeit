@@ -40,6 +40,7 @@ Unter ⚙ stellst du die Uhrzeit ein und wählst für jede Person ihr Handy. Zur
 - Wer unterwegs ist, bekommt die Erinnerung, sobald er am selben Tag nach Hause kommt. Dafür braucht die Person in Home Assistant eine Ortung. Ohne Ortung kommt die Nachricht immer zur eingestellten Uhrzeit.
 - Der Knopf braucht unterwegs eine Verbindung zu Home Assistant, zum Beispiel über Tailscale.
 - Tippen zwei Leute auf denselben Knopf, zählt nur der erste.
+- Kommt keine Testnachricht an, steht der Grund unter dem Knopf „Testen“ oder im Protokoll von Home Assistant. Die Companion-App ohne Google-Dienste, etwa aus F-Droid, braucht in ihren Einstellungen die dauerhafte Verbindung (Persistent connection) auf „Immer“.
 
 ## Level
 

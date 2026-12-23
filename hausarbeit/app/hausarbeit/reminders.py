@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 
 from . import clock, entries, settings, tasks
 from .errors import Rejected
-from .homeassistant import HomeAssistant
+from .homeassistant import HomeAssistant, explain
 
 log = logging.getLogger(__name__)
 
@@ -67,8 +67,9 @@ class Reminders:
                 self._data("test", [("test", person["id"], "Knopf testen")]),
             )
         except OSError as error:
-            log.warning("Testnachricht an %s fehlgeschlagen: %s", person["phone"], error)
-            raise Rejected("Home Assistant konnte die Nachricht nicht senden", 502) from None
+            reason = explain(error)
+            log.warning("Testnachricht an %s fehlgeschlagen: %s", person["phone"], reason)
+            raise Rejected(_advice(error, reason), 502) from None
 
     def on_action(self, action: str):
         """Jemand hat einen Knopf in einer Nachricht angetippt."""
@@ -157,6 +158,20 @@ class Reminders:
                 {"action": f"{ACTION}:{first}:{second}", "title": title} for first, second, title in buttons
             ]
         return data
+
+
+def _advice(error: OSError, reason: str) -> str:
+    """Was die Person nach einer gescheiterten Testnachricht tun kann."""
+    if "local push" in reason:
+        return (
+            "Das Handy ist gerade nicht mit Home Assistant verbunden. Öffne darauf die Companion-App und erlaube ihr "
+            "die dauerhafte Verbindung, dann teste noch einmal."
+        )
+    if isinstance(error, HTTPError) and error.code == 400:
+        return "Home Assistant kennt dieses Handy nicht mehr. Öffne die Einstellungen neu und wähle es noch einmal aus."
+    if isinstance(error, TimeoutError):
+        return "Home Assistant hat nicht rechtzeitig geantwortet. Die Nachricht kann trotzdem noch ankommen."
+    return f"Home Assistant konnte die Nachricht nicht senden ({reason})"
 
 
 def _tag(task) -> str:

@@ -4,6 +4,7 @@ import json
 import re
 import urllib.request
 from contextlib import contextmanager
+from urllib.error import HTTPError
 
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
@@ -12,8 +13,10 @@ ROOMS_TEMPLATE = (
     "[{% for id in areas() %}{{ {'id': id, 'name': area_name(id)} | to_json }}"
     "{% if not loop.last %},{% endif %}{% endfor %}]"
 )
+SECRET = re.compile(r"[0-9a-f]{32,}")
 PHONE = re.compile(r"mobile_app_[a-z0-9_]+")
 TIMEOUT = 10
+NOTIFY_TIMEOUT = 30  # Home Assistant wartet selbst bis zu 10 Sekunden auf den Push-Dienst
 SILENCE = 60  # Sekunden ohne Ereignis, danach wird geprüft, ob die Verbindung noch lebt
 
 
@@ -23,6 +26,17 @@ class CommandFailed(OSError):
     def __init__(self, kind: str, code: str):
         super().__init__(f"{kind}: {code}")
         self.code = code
+
+
+def explain(error: OSError) -> str:
+    """Was Home Assistant zu einem Fehler schreibt, ohne die geheimen Webhook-Kennungen der Handys."""
+    if not isinstance(error, HTTPError):
+        return str(error)
+    try:
+        message = json.loads(error.read())["message"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return str(error)
+    return f"{error}: {SECRET.sub('…', str(message))}"
 
 
 class HomeAssistant:
@@ -51,7 +65,7 @@ class HomeAssistant:
         }
 
     def notify(self, phone: str, message: str, title: str = "", data: dict | None = None):
-        self._call(f"services/notify/{phone}", {"message": message, "title": title, "data": data or {}})
+        self._call(f"services/notify/{phone}", {"message": message, "title": title, "data": data or {}}, NOTIFY_TIMEOUT)
 
     def set_sensor(self, sensor: str, state, attributes: dict):
         self._call(f"states/sensor.{sensor}", {"state": str(state), "attributes": attributes})
@@ -122,11 +136,11 @@ class HomeAssistant:
                 return
         raise ConnectionError(f"Home Assistant hat „{kind}“ nicht bestätigt")
 
-    def _call(self, path: str, data: dict | None = None) -> bytes:
+    def _call(self, path: str, data: dict | None = None, timeout: int = TIMEOUT) -> bytes:
         request = urllib.request.Request(  # noqa: S310
             f"{self.url}/{path}",
             None if data is None else json.dumps(data).encode(),
             {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
             return response.read()

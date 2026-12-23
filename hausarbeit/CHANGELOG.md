@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1
+
+- Scheitert eine Testnachricht, steht in der Meldung jetzt der Grund und was du tun kannst. Das Protokoll enthält die Antwort von Home Assistant.
+- Beim Senden wartet die App länger auf Home Assistant, weil der Push-Dienst manchmal langsam ist.
+
 ## 0.8.0
 
 - Eine Aufgabe kann mehrere Räume oder Bereiche haben, zum Beispiel Staubsaugen in allen Räumen.
