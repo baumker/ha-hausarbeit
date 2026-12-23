@@ -1,5 +1,5 @@
-:root {
-  color-scheme: light dark;
+:root { color-scheme: light dark; }
+:root, :host {
   --bg: light-dark(#eef0e8, #10130f);
   --card: light-dark(#ffffff, #1a1f18);
   --line: light-dark(#d5dacb, #30382c);

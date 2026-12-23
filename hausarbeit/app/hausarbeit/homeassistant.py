@@ -3,6 +3,7 @@
 import json
 import re
 import urllib.request
+from contextlib import contextmanager
 
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
@@ -14,6 +15,14 @@ ROOMS_TEMPLATE = (
 PHONE = re.compile(r"mobile_app_[a-z0-9_]+")
 TIMEOUT = 10
 SILENCE = 60  # Sekunden ohne Ereignis, danach wird geprüft, ob die Verbindung noch lebt
+
+
+class CommandFailed(OSError):
+    """Home Assistant hat einen Befehl abgelehnt."""
+
+    def __init__(self, kind: str, code: str):
+        super().__init__(f"{kind}: {code}")
+        self.code = code
 
 
 class HomeAssistant:
@@ -47,6 +56,23 @@ class HomeAssistant:
     def set_sensor(self, sensor: str, state, attributes: dict):
         self._call(f"states/sensor.{sensor}", {"state": str(state), "attributes": attributes})
 
+    def version(self) -> tuple[int, int]:
+        """Version als (Jahr, Monat)."""
+        year, month = json.loads(self._call("config"))["version"].split(".")[:2]
+        return int(year), int(month)
+
+    def command(self, kind: str, **data):
+        """Ein einzelner Befehl für alles, was es nur über WebSocket gibt."""
+        try:
+            with self._socket() as socket:
+                socket.send(json.dumps({"id": 1, "type": kind, **data}))
+                answer = json.loads(socket.recv(timeout=TIMEOUT))
+        except WebSocketException as error:
+            raise ConnectionError(str(error)) from error
+        if not answer.get("success"):
+            raise CommandFailed(kind, answer.get("error", {}).get("code", ""))
+        return answer.get("result")
+
     def events(self, *types: str):
         """Liefert Ereignisse, solange die Verbindung steht. Der erste Wert ist None und heißt: verbunden."""
         try:
@@ -54,12 +80,17 @@ class HomeAssistant:
         except WebSocketException as error:
             raise ConnectionError(str(error)) from error
 
-    def _events(self, types):
+    @contextmanager
+    def _socket(self):
         url = re.sub("^http", "ws", self.url.removesuffix("/api")) + "/websocket"
         with connect(url, open_timeout=TIMEOUT, close_timeout=1, proxy=None) as socket:
             self._expect(socket, "auth_required")
             socket.send(json.dumps({"type": "auth", "access_token": self.token}))
             self._expect(socket, "auth_ok")
+            yield socket
+
+    def _events(self, types):
+        with self._socket() as socket:
             for number, event_type in enumerate(types, start=1):
                 socket.send(json.dumps({"id": number, "type": "subscribe_events", "event_type": event_type}))
                 self._expect(socket, "result")

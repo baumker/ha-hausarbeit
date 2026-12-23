@@ -1,0 +1,24 @@
+/* Nur für die Karten: Flächen und Schrift kommen vom Theme in Home Assistant, das Grün von der App. */
+:host {
+  --card: var(--ha-card-background, var(--card-background-color));
+  --bg: var(--card);
+  --line: var(--divider-color);
+  --text: var(--primary-text-color);
+  --muted: var(--secondary-text-color);
+  display: block;
+  color: var(--text);
+  font: 1rem/1.4 var(--ha-font-family-body, system-ui, sans-serif);
+}
+ha-card { container-type: inline-size; padding: 1rem; }
+h2 { margin: 0 0 0.75rem; font-size: 1.125rem; }
+.head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+.head h2 { margin: 0; }
+.link { padding: 0; }
+.hero { margin: 0; padding: 0; border: 0; }
+.note:not(:empty) { display: flex; align-items: center; justify-content: space-between; margin-top: 0.5rem; }
+.error { margin-top: 0.5rem; }
+.who { display: block; padding: 0.75rem; }
+.who .chips { margin-top: 0.5rem; }
+@container (max-width: 20rem) {
+  .hero .figure { width: 5rem; }
+}

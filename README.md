@@ -48,6 +48,14 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 - **Heatmap** der letzten 26 Wochen, für alle zusammen oder einzeln.
 - **Wochentage:** Wer macht an welchem Tag im Durchschnitt wie viel?
 
+### Karten für Dashboards
+
+- **Vier Karten:** Aufgaben mit Abhaken, Level, Rangliste und Aktivität. Farben und Schrift passen sich dem Dashboard an.
+- **Ein Knopf zum Einrichten** in den Einstellungen, danach stehen sie unter „Karte hinzufügen“. Dafür braucht es Home Assistant ab 2026.11.
+- **Tablet an der Wand:** Auf Wunsch fragt die Karte beim Abhaken, wer es war.
+
+<img src="docs/karten.png" width="820" alt="Dashboard mit den vier Karten: Aufgaben, Level, Rangliste und Aktivität">
+
 ### Home Assistant und Daten
 
 - **Kein eigener Login:** Home Assistant sagt der App, wer sie gerade benutzt.
@@ -100,6 +108,7 @@ python3 -m unittest -v
 | `hausarbeit/app/hausarbeit/homeassistant.py` | Verbindung zu Home Assistant |
 | `hausarbeit/app/hausarbeit/background.py` | Hintergrundarbeit: Räume, Erinnerungen, Ereignisse |
 | `hausarbeit/app/hausarbeit/reminders.py` | Nachrichten aufs Handy, „Erledigt“-Knopf |
+| `hausarbeit/app/hausarbeit/cards.py` | Karten in Home Assistant eintragen |
 | `hausarbeit/app/hausarbeit/settings.py` | Uhrzeit und Handys |
 | `hausarbeit/app/hausarbeit/server.py` | HTTP-Server und API |
 | `hausarbeit/app/hausarbeit/web/` | Oberfläche, ohne Build-Schritt |

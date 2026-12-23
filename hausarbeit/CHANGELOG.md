@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- Vier Karten für Dashboards: Aufgaben mit Abhaken, Level, Rangliste und Aktivität. Einrichten mit einem Knopf in den Einstellungen, ab Home Assistant 2026.11.
+
 ## 0.6.0
 
 - Zehn Pixelfrösche und ein Pokal sind fest eingebaut. Eigene Bilder gehen weiterhin.

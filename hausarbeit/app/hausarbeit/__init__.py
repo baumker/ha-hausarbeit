@@ -1,3 +1,3 @@
 """Hausarbeit: eine kleine Home-Assistant-App."""
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"

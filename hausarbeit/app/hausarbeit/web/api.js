@@ -1,4 +1,14 @@
-// Pfade bleiben relativ, weil Home Assistant die App unter einer wechselnden Adresse einbindet.
+// Home Assistant bindet die App unter einer wechselnden Adresse ein. Karten laufen außerdem in einer fremden Seite,
+// darum gehen alle Pfade von dieser Datei aus und nicht von der Seite.
+export const asset = (path) => new URL(path, import.meta.url).href;
+
+let renew;
+
+// Läuft in einem Dashboard die Anmeldung bei der App ab, wird sie erneuert und die Anfrage wiederholt.
+export function onExpired(login) {
+  renew = login;
+}
+
 export async function api(method, path, body = {}) {
   const options = { method };
   if (method !== "GET") {
@@ -7,7 +17,11 @@ export async function api(method, path, body = {}) {
   }
   let response;
   try {
-    response = await fetch(`api/${path}`, options);
+    response = await fetch(asset(`api/${path}`), options);
+    if (response.status === 401 && renew) {
+      await renew();
+      response = await fetch(asset(`api/${path}`), options);
+    }
   } catch {
     throw new Error("Keine Verbindung zu Home Assistant");
   }

@@ -39,6 +39,22 @@ Unter ⚙ stellst du die Uhrzeit ein und wählst für jede Person ihr Handy. Zur
 
 Die Figuren und der Pokal sind schon dabei. Unter „Eigene Bilder“ kannst du sie durch andere ersetzen und auch wieder zurückwechseln. Wählst du mehrere auf einmal, bestimmt die Nummer im Dateinamen den Platz, etwa `04.png`, und `pokal.png` ist der Pokal. Größere Bilder verkleinert die App auf 256 × 256 Pixel. Die Bilder bleiben auf deinem Home Assistant.
 
+## Dashboard-Karten
+
+Unter ⚙ tippst du auf **Karten einrichten** und lädst danach Home Assistant einmal neu. Auf dem Handy schließt du dafür die Companion-App und öffnest sie wieder. Die Karten stehen dann im Dashboard unter **Karte hinzufügen**. Dafür braucht es Home Assistant ab Version 2026.11.
+
+| Karte | Zeigt | Einstellungen |
+|---|---|---|
+| Aufgaben | was dran ist, mit Haken und „Rückgängig“ | ein Raum, Vorschau in Tagen, beim Abhaken fragen, wer es war |
+| Level | Figur, Punkte und Fortschritt | eine feste Person statt der angemeldeten |
+| Rangliste | dieser Monat, ewige Liste und frühere Monate | welche Liste zuerst erscheint |
+| Aktivität | Heatmap der letzten 26 Wochen | keine |
+
+- **Wer hat abgehakt?** Die Karte schreibt die Aufgabe dem Konto gut, das in Home Assistant angemeldet ist. Hat dieses Konto die App noch nie geöffnet, etwa das eines Tablets an der Wand, fragt die Karte nach der Person. Das Konto taucht dadurch nicht in der Rangliste auf.
+- **Aktualisierung:** Nach dem Abhaken sofort, sonst jede Minute.
+- **Technik:** Der Knopf trägt in Home Assistant eine Ressource für Dashboards ein. Sie lädt die Karten aus der App, darum passen sie immer zur installierten Version. Verwaltest du Ressourcen in der `configuration.yaml`, geht das Einrichten nicht.
+- **Vor dem Deinstallieren** der App tippst du auf **Karten entfernen**.
+
 ## Sensor
 
 `sensor.hausarbeit_faellig` zeigt, wie viele Aufgaben heute dran oder überfällig sind. Im Attribut `aufgaben` stehen ihre Namen. Du kannst ihn in Dashboards und Automationen verwenden. Nach einem Neustart von Home Assistant ist er nach spätestens einer Minute wieder da.
