@@ -7,12 +7,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, clock, entries, images, settings, stats, tasks, transfer
+from . import __version__, cards, clock, entries, images, settings, stats, tasks, transfer
 from .background import Background
 from .config import Config
 from .db import Database
 from .errors import Rejected
-from .persons import ensure_person, list_persons
+from .persons import ensure_person, find_person, list_persons
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +29,7 @@ STATIC = {
         for name in (
             "app.js",
             "api.js",
+            "cards.js",
             "dialogs.js",
             "dom.js",
             "format.js",
@@ -40,6 +41,7 @@ STATIC = {
     },
     # Mitgelieferte Figuren, solange niemand eigene hochgeladen hat.
     **{f"/figures/{slot}.png": (f"figures/{slot}.png", "image/png") for slot in range(1, images.CUP + 1)},
+    "/cards.css": ("cards.css", "text/css; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
 
@@ -99,14 +101,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/health":
             self.send_json({"status": "ok"})
         elif path == "/api/state":
-            self.send_json(self.state())
+            self.send_json(self.state(query))
         elif path == "/api/settings":
             self.person()
             self.send_json(self.settings())
         elif path == "/api/stats":
-            self.person()
+            me = self.person(query)
             with self.server.db.read() as con:
-                self.send_json(stats.overview(con))
+                self.send_json({**stats.overview(con), "me": me["id"]})
         elif match := re.fullmatch(r"/api/images/([0-9]{1,2})", path):
             with self.server.db.read() as con:
                 self.send_body(200, images.load(con, int(match[1])), "image/png")
@@ -122,13 +124,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def change(self, path: str, query: dict):
         data = self.read_json(LIMITS.get(path.split("/")[2] if path.count("/") > 1 else "", MAX_BODY))
-        me = self.person()["id"]
+        me = self.person(query)["id"]
         # Aus /api/tasks/7/archive wird ("POST /api/tasks/:id/archive", 7).
         number = re.search(r"/([0-9]{1,18})(?=/|$)", path)
         item = int(number[1]) if number else 0
         route = f"{self.command} {path.replace(number[0], '/:id', 1) if number else path}"
         if route == "POST /api/persons/:id/test":
             self.send_test(item)
+            return self.send_json({})
+        if path == "/api/cards":
+            self.set_cards()
             return self.send_json({})
         result = {}
         with self.server.db.write() as con:
@@ -217,16 +222,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def settings(self) -> dict:
         background = self.server.background
-        phones = None
+        phones = cards_installed = None
         if background:
             try:
                 phones = background.ha.phones()
+                cards_installed = cards.installed(background.ha)
             except OSError as error:
-                log.warning("Handys konnten nicht gelesen werden: %s", error)
+                log.warning("Handys und Karten konnten nicht gelesen werden: %s", error)
         with self.server.db.read() as con:
             return {
                 **settings.load(con),
                 "available": phones,  # None heißt: Home Assistant ist nicht erreichbar
+                "cards": cards_installed,
                 "connected": bool(background and background.connected),
                 "persons": list_persons(con),
                 "imported": (self.server.config.data_dir / transfer.SAFETY_COPY).exists(),
@@ -237,24 +244,42 @@ class Handler(BaseHTTPRequestHandler):
             raise Rejected("Keine Verbindung zu Home Assistant", 502)
         self.server.background.reminders.test(person_id)
 
+    def set_cards(self):
+        background = self.server.background
+        if not background:
+            raise Rejected("Keine Verbindung zu Home Assistant", 502)
+        try:
+            if self.command == "POST":
+                cards.install(background.ha, background.app)
+            elif self.command == "DELETE":
+                cards.remove(background.ha)
+            else:
+                raise Rejected("Nicht gefunden", 404)
+        except OSError as error:
+            log.warning("Karten: %s", error)
+            raise Rejected("Home Assistant ist gerade nicht erreichbar", 502) from None
+
     def allowed(self) -> bool:
         return self.server.config.dev or self.client_address[0] == INGRESS_IP
 
-    def person(self) -> dict:
+    def person(self, query: dict | None = None) -> dict:
+        """Wer die App öffnet, macht mit. Wer nur eine Karte im Dashboard sieht (card=1), bleibt ohne Kennung."""
         user_id = self.headers.get("X-Remote-User-Id")
         name = header_text(self.headers.get("X-Remote-User-Display-Name") or self.headers.get("X-Remote-User-Name"))
         if not user_id and self.server.config.dev:
             user_id, name = "dev", "Testperson"
         if not user_id:
             raise Rejected("Home Assistant hat keine angemeldete Person übermittelt", 401)
+        if query and "card" in query:
+            return find_person(self.server.db, user_id) or {"id": None}
         return ensure_person(self.server.db, user_id, name)
 
-    def state(self) -> dict:
-        me = self.person()
+    def state(self, query: dict) -> dict:
+        me = self.person(query)
         with self.server.db.read() as con:
             return {
                 "version": __version__,
-                "me": me,
+                "me": me if me["id"] else None,
                 "persons": list_persons(con),
                 "rooms": sorted((self.rooms or {}).values(), key=str.casefold),
                 "tasks": tasks.list_tasks(con),

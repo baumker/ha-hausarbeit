@@ -7,9 +7,7 @@ COLORS = 8
 
 def ensure_person(db, ha_id: str, name: str) -> dict:
     """Gibt die Person zu einem Home-Assistant-Konto zurück und legt sie beim ersten Besuch an."""
-    with db.read() as con:
-        row = _find(con, ha_id)
-    if row:
+    if row := find_person(db, ha_id):
         return row
     with db.write() as con:
         used = {r["color"] for r in con.execute("SELECT color FROM persons")}
@@ -19,6 +17,11 @@ def ensure_person(db, ha_id: str, name: str) -> dict:
             "INSERT INTO persons (name, ha_id, color, joined_at) VALUES (?, ?, ?, ?) ON CONFLICT(ha_id) DO NOTHING",
             (name.strip() or "Unbekannt", ha_id, color, clock.to_text(clock.now())),
         )
+        return _find(con, ha_id)
+
+
+def find_person(db, ha_id: str) -> dict | None:
+    with db.read() as con:
         return _find(con, ha_id)
 
 

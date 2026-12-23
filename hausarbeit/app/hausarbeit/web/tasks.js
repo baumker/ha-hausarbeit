@@ -21,7 +21,7 @@ export function placesOf(state) {
     .sort((a, b) => a.localeCompare(b, "de"));
 }
 
-function row(task, { open, complete }) {
+export function row(task, { open, complete }) {
   const late = task.due_in !== null && task.due_in <= 0;
   return h(
     "li",

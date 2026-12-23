@@ -4,7 +4,7 @@ import logging
 import threading
 import time
 
-from . import tasks
+from . import cards, tasks
 from .homeassistant import HomeAssistant
 from .reminders import Reminders
 
@@ -20,6 +20,7 @@ class Background:
     def __init__(self, db, ha: HomeAssistant, panel: str = ""):
         self.db = db
         self.ha = ha
+        self.app = panel.strip("/")  # Kennung der App in Home Assistant
         self.reminders = Reminders(db, ha, panel)
         self.rooms: dict[str, str] | None = None  # erst nach dem ersten Abgleich bekannt
         self.connected = False
@@ -78,6 +79,7 @@ class Background:
                 self.connected = True
                 self._failed.discard("Verbindung zu Home Assistant")
                 log.info("Mit Home Assistant verbunden")
+                self._try("Dashboard-Karten", lambda: cards.update(self.ha, self.app))
             elif event["event_type"] == ROOMS_CHANGED:
                 self._rooms_due = 0.0
             else:

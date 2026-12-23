@@ -1,4 +1,4 @@
-import { api } from "./api.js";
+import { api, asset } from "./api.js";
 import { field, openForm } from "./dialogs.js";
 import { h } from "./dom.js";
 import * as format from "./format.js";
@@ -21,8 +21,8 @@ const weekday = (date) => (date.getUTCDay() + 6) % 7; // Montag ist 0
 
 function figure(stats, slot, title) {
   const added = stats.images[slot];
-  const src = added ? `api/images/${slot}?v=${encodeURIComponent(added)}` : `figures/${slot}.png`;
-  return h("img", { className: "figure", src, alt: title });
+  const path = added ? `api/images/${slot}?v=${encodeURIComponent(added)}` : `figures/${slot}.png`;
+  return h("img", { className: "figure", src: asset(path), alt: title });
 }
 
 function segments(name, options, selected, choose) {
@@ -34,7 +34,7 @@ function segments(name, options, selected, choose) {
   );
 }
 
-function hero(stats, me) {
+export function hero(stats, me) {
   const share = Math.round((100 * (me.points - me.level_start)) / (me.level_end - me.level_start));
   const nextStage = stats.stages[me.stage + 1];
   const missing = number.format(me.level_end - me.points);
@@ -53,7 +53,7 @@ function hero(stats, me) {
   );
 }
 
-function ranking(stats, choice, actions) {
+export function ranking(stats, choice, actions) {
   const { board } = choice;
   const value = (person) => (board === "month" ? person.month : person.points);
   const list = [...stats.persons].sort((a, b) => value(b) - value(a));
@@ -130,7 +130,7 @@ function shares(stats, period, choose) {
 }
 
 // Eine Spalte je Woche, eine Zeile je Wochentag, die neueste Woche steht rechts.
-function heatmap(stats, who, choose) {
+export function heatmap(stats, who, choose) {
   const today = new Date(stats.today);
   const first = shift(today, -weekday(today) - (stats.weeks - 1) * 7);
   const info = h("span", { id: "heat-info", ariaLive: "polite" }, "Tippe auf einen Tag");

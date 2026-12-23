@@ -64,6 +64,29 @@ export async function openSettings(reload) {
       ? "Home Assistant kennt noch kein Handy. Installiere dort die Companion-App und melde dich an."
       : !settings.connected && "Der „Erledigt“-Knopf wartet noch auf die Verbindung zu Home Assistant.";
 
+  const cards = h("button", { type: "button", id: "cards" });
+  const cardsResult = h("p", { role: "status", className: "muted" }, settings.cards === null
+    ? "Home Assistant ist gerade nicht erreichbar."
+    : "Zeigt Aufgaben, Level, Rangliste und Aktivität in euren Dashboards.");
+  const labelCards = () => { cards.textContent = settings.cards ? "Karten entfernen" : "Karten einrichten"; };
+  cards.disabled = settings.cards === null;
+  cards.addEventListener("click", async () => {
+    cards.disabled = true;
+    try {
+      await api(settings.cards ? "DELETE" : "POST", "cards");
+      settings.cards = !settings.cards;
+      cardsResult.textContent = settings.cards
+        ? "Eingerichtet. Lade Home Assistant neu, dann stehen die Karten im Dashboard unter „Karte hinzufügen“."
+        : "Entfernt. Karten, die noch in einem Dashboard liegen, kannst du dort löschen.";
+      labelCards();
+    } catch (error) {
+      cardsResult.textContent = error.message;
+    } finally {
+      cards.disabled = false;
+    }
+  });
+  labelCards();
+
   openForm(
     "Einstellungen",
     [
@@ -74,6 +97,9 @@ export async function openSettings(reload) {
       rows,
       h("p", { className: "muted" }, "Hier steht, wer die App schon einmal geöffnet hat."),
       result,
+      h("h3", {}, "Dashboard-Karten"),
+      cardsResult,
+      cards,
       h("h3", {}, "Daten"),
       h("div", { className: "data" }, [
         h("a", { href: "api/export", download: "" }, "Alles exportieren"),
