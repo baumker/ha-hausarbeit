@@ -99,8 +99,17 @@ def _check(con):
             raise ValueError("Zahl ist zu groß")
     if con.execute("SELECT 1 FROM tasks WHERE (season_start IS NULL) <> (season_end IS NULL)").fetchone():
         raise ValueError("Saison ist unvollständig")
-    for (day,) in con.execute("SELECT first_due FROM tasks WHERE first_due IS NOT NULL"):
-        date.fromisoformat(day)
+    for column in ("first_due", "fixed_since"):
+        for (day,) in con.execute(f"SELECT {column} FROM tasks WHERE {column} IS NOT NULL"):
+            date.fromisoformat(day)
+    fixed = "(weekdays IS NOT NULL OR month_day IS NOT NULL)"
+    if con.execute(
+        f"SELECT 1 FROM tasks WHERE {fixed} <> (fixed_since IS NOT NULL)"
+        " OR (weekdays IS NOT NULL AND month_day IS NOT NULL)"
+        f" OR ({fixed} AND (first_due IS NULL OR rhythm IS NULL OR rhythm > ?))",
+        (tasks.MAX_EVERY,),
+    ).fetchone():
+        raise ValueError("Feste Termine sind unvollständig")
     for (phone,) in con.execute("SELECT phone FROM persons WHERE phone IS NOT NULL"):
         if not PHONE.fullmatch(phone):
             raise ValueError("Handy ist ungültig")

@@ -137,7 +137,7 @@ class TransferTest(DataTest):
     def test_round_trip(self):
         with self.db.write() as con:
             entries.set_removed(con, self.entry, True)
-            tasks.create(con, {"title": "Neu", "effort": 5})
+            tasks.create(con, {"title": "Neu", "effort": 5, "rhythm": 2, "weekdays": [0, 3]})
             con.execute("INSERT INTO reminders VALUES (1, 1)")
         changed = self.current()
         self.load(self.export)
@@ -146,6 +146,8 @@ class TransferTest(DataTest):
             person["reminded_on"] = "2026-03-11"  # Der Import löst heute keine Erinnerung mehr aus.
         self.assertEqual(restored["tables"], self.export["tables"])
         self.assertEqual(json.loads((self.folder / transfer.SAFETY_COPY).read_text()), changed)
+        self.load(changed)
+        self.assertEqual(self.current()["tables"]["tasks"], changed["tables"]["tasks"])
 
     def test_older_export_is_updated(self):
         old = self.export
@@ -154,7 +156,7 @@ class TransferTest(DataTest):
         for person in old["tables"]["persons"]:
             del person["phone"], person["reminded_on"]
         del old["tables"]["places"]
-        for column in ("season_start", "season_end", "first_due"):
+        for column in ("season_start", "season_end", "first_due", "weekdays", "month_day", "fixed_since"):
             del old["tables"]["tasks"][0][column]
         old["tables"]["tasks"][0]["category"] = "Bad"
         self.load(old)
@@ -188,6 +190,10 @@ class TransferTest(DataTest):
             broken(lambda d: rows(d, "tasks").update(season_start=4)),
             broken(lambda d: rows(d, "tasks").update(season_start=4, season_end=13)),
             broken(lambda d: rows(d, "tasks").update(first_due="bald")),
+            broken(lambda d: rows(d, "tasks").update(weekdays=1)),
+            broken(lambda d: rows(d, "tasks").update(weekdays=128, first_due="2026-03-09", fixed_since="2026-03-09")),
+            broken(lambda d: rows(d, "tasks").update(month_day=1, first_due="2026-04-01", fixed_since="bald")),
+            broken(lambda d: rows(d, "tasks").update(month_day=1, fixed_since="2026-03-09")),
             broken(lambda d: rows(d, "images").update(png="PHN2Zz4=")),
             broken(lambda d: d["tables"].update(settings=[{"name": "reminder_time", "value": "abends"}])),
         ):

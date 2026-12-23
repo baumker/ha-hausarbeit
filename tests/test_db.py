@@ -40,6 +40,21 @@ class DatabaseTest(unittest.TestCase):
         with closing(sqlite3.connect(self.path.with_name(f"test.v{old}.bak"))) as con:
             self.assertEqual(con.execute("SELECT name FROM persons").fetchone()[0], "Kim")
 
+    def test_tasks_from_before_fixed_dates_stay_the_same(self):
+        with Database(self.path, MIGRATIONS[:6]).write() as con:
+            con.execute(
+                "INSERT INTO tasks (title, symbol, effort, rhythm, first_due, added_at)"
+                " VALUES ('Bad', '', 40, 14, '2026-01-05', ?)",
+                (NOW,),
+            )
+            con.execute(
+                "INSERT INTO entries (task, finished_at, duration, points, comment) VALUES (1, ?, 40, 40, '')", (NOW,)
+            )
+        with Database(self.path).read() as con:
+            task = tasks.list_tasks(con)[0]
+            self.assertEqual((task["rhythm"], task["cycle"], task["weekdays"], task["starts"]), (14, 14, [], None))
+            self.assertEqual(task["due_in"] + task["done_days_ago"], 14)
+
     def test_failed_update_changes_nothing(self):
         Database(self.path)
         old = self.version()

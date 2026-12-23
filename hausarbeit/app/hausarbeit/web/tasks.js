@@ -5,8 +5,8 @@ const BLOCKS = 8;
 
 // Frisch geputzt ist der Balken voll, am Fälligkeitstag leer.
 function condition(task) {
-  if (task.rhythm === null) return null;
-  const share = Math.max(0, Math.min(1, task.due_in / task.rhythm));
+  if (task.due_in === null) return null;
+  const share = Math.max(0, Math.min(1, task.due_in / task.cycle));
   const filled = Math.ceil(share * BLOCKS);
   const level = share > 0.5 ? "good" : share > 0.25 ? "fair" : "low";
   return h(

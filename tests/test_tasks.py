@@ -9,6 +9,7 @@ from unittest import mock
 from hausarbeit import clock, entries, starter, tasks
 from hausarbeit.db import Database
 from hausarbeit.errors import Rejected
+from hausarbeit.schedule import Schedule
 
 NOON = datetime(2026, 3, 10, 12, tzinfo=UTC)
 
@@ -36,6 +37,62 @@ class DueDateTest(unittest.TestCase):
             (date(2026, 12, 1), (12, 12), date(2027, 1, 1), date(2027, 12, 1)),
         ):
             self.assertEqual(tasks.due_in_season(due, season, today), expected, (due, season, today))
+
+
+class FixedDatesTest(unittest.TestCase):
+    """Im März 2026 ist der 2., 9., 16., 23. und 30. ein Montag."""
+
+    def dates(self, schedule, count):
+        day, found = schedule.start - timedelta(days=1), []
+        for _ in range(count):
+            day = schedule.after(day)
+            found.append(day)
+            self.assertEqual(schedule.until(day), day)
+        for earlier, later in zip(found, found[1:], strict=False):
+            self.assertEqual(schedule.until(later - timedelta(days=1)), earlier)
+        return [f"{day:%d.%m.%y}" for day in found]
+
+    def test_weekdays(self):
+        start = date(2026, 3, 9)
+        self.assertEqual(self.dates(Schedule(1, (0, 3), None, start), 3), ["09.03.26", "12.03.26", "16.03.26"])
+        self.assertEqual(self.dates(Schedule(2, (0,), None, start), 3), ["09.03.26", "23.03.26", "06.04.26"])
+        self.assertEqual(self.dates(Schedule(3, (1, 6), None, start), 3), ["10.03.26", "15.03.26", "31.03.26"])
+
+    def test_day_of_month(self):
+        start = date(2026, 12, 31)
+        self.assertEqual(self.dates(Schedule(1, (), 31, start), 4), ["31.12.26", "31.01.27", "28.02.27", "31.03.27"])
+        self.assertEqual(self.dates(Schedule(3, (), 1, date(2026, 11, 1)), 3), ["01.11.26", "01.02.27", "01.05.27"])
+        self.assertEqual(self.dates(Schedule(12, (), 29, date(2027, 2, 28)), 2), ["28.02.27", "29.02.28"])
+
+    def test_what_checking_off_counts_for(self):
+        monday = Schedule(1, (0,), None, date(2026, 3, 9))
+        for done, expected in (
+            ([], 9),  # bleibt überfällig, bis jemand abhakt
+            ([9], 16),
+            ([7], 16),  # etwas früher gilt schon
+            ([4], 9),  # zu früh, der letzte Termin liegt näher
+            ([13], 16),  # zu spät verschiebt den nächsten nicht
+            ([15], 16),
+            ([9, 9], 16),
+            ([9, 10], 16),
+            ([9, 14], 23),
+            ([14, 9], 23),
+            ([9, 14, 15], 23),
+            ([24], 30),  # holt alles Verpasste auf einmal nach
+        ):
+            days = [date(2026, 3, day) for day in done]
+            self.assertEqual(tasks.fixed_due(monday, days, None, date(2026, 3, 25)), date(2026, 3, expected), done)
+
+    def test_season(self):
+        lawn = (4, 10)
+        monday = Schedule(1, (0,), None, date(2026, 3, 9))
+        first = date(2026, 4, 6)
+        self.assertEqual(tasks.fixed_due(monday, [], lawn, date(2026, 3, 9)), first)
+        self.assertEqual(tasks.fixed_due(monday, [date(2026, 4, 4)], lawn, date(2026, 4, 5)), date(2026, 4, 13))
+        self.assertEqual(tasks.fixed_due(monday, [date(2026, 10, 26)], lawn, date(2026, 10, 27)), date(2027, 4, 5))
+        self.assertEqual(tasks.fixed_due(monday, [date(2026, 9, 7)], lawn, date(2026, 11, 1)), date(2027, 4, 5))
+        yearly = Schedule(12, (), 15, date(2027, 1, 15))
+        self.assertIsNone(tasks.fixed_due(yearly, [], lawn, date(2026, 3, 9)))
 
 
 class TaskTest(unittest.TestCase):
@@ -186,6 +243,62 @@ class TaskTest(unittest.TestCase):
             for season in ([4], [0, 3], [4, 13], ["4", 5], 4):
                 with self.assertRaises(Rejected):
                     tasks.create(con, {"title": "Neu", "effort": 5, "season": season})
+
+    def change(self, **data):
+        with self.db.write() as con:
+            tasks.update(con, self.bath, {"title": "Bad", "effort": 40, **data})
+        return self.task()
+
+    def test_fixed_weekdays(self):
+        # NOON ist ein Dienstag.
+        self.check(finished_at="2026-03-08T12:00:00+01:00")
+        task = self.change(rhythm=1, weekdays=[3, 0, 3])
+        self.assertEqual((task["weekdays"], task["starts"], task["due_in"]), ([0, 3], "2026-03-12", 2))
+        self.now = NOON + timedelta(days=2)
+        self.check()
+        self.assertEqual((self.task()["due_in"], self.task()["cycle"]), (4, 4))
+        self.now = NOON + timedelta(days=8)
+        self.assertEqual(self.task()["due_in"], -2)
+        self.assertEqual(self.change(title="Bad oben", rhythm=1, weekdays=[0, 3])["due_in"], -2)
+        self.assertEqual(self.change(rhythm=1, weekdays=[4])["due_in"], 2)
+
+    def test_done_today_counts_when_the_day_is_set_afterwards(self):
+        self.check()
+        self.assertEqual(self.change(rhythm=1, weekdays=[1])["due_in"], 7)
+
+    def test_fixed_dates_every_few_weeks_or_months(self):
+        self.assertEqual(self.change(rhythm=2, weekdays=[0], starts="2026-03-23")["due_in"], 13)
+        self.assertEqual(self.change(rhythm=2, weekdays=[0], starts="2026-04-06")["starts"], "2026-03-23")
+        self.assertEqual(self.change(rhythm=2, weekdays=[0])["starts"], "2026-03-23")
+        self.assertEqual(self.change(rhythm=2, weekdays=[0], starts="2026-03-16")["due_in"], 6)
+        self.assertEqual(self.change(rhythm=3, month_day=31, starts="2026-04-30")["due_in"], 51)
+        self.assertEqual(self.change(rhythm=1, month_day=10)["due_in"], 0)
+
+    def test_back_to_days_or_on_demand(self):
+        self.change(rhythm=1, month_day=9)
+        self.assertEqual(self.task()["due_in"], 30)
+        task = self.change(rhythm=7)
+        self.assertEqual((task["due_in"], task["starts"], task["month_day"], task["cycle"]), (0, None, None, 7))
+        self.change(rhythm=1, weekdays=[0])
+        self.assertIsNone(self.change(rhythm=None)["due_in"])
+
+    def test_bad_fixed_dates_are_rejected(self):
+        for data in (
+            {"weekdays": [0]},
+            {"rhythm": 13, "weekdays": [0]},
+            {"rhythm": 1, "weekdays": [7]},
+            {"rhythm": 1, "weekdays": ["0"]},
+            {"rhythm": 1, "weekdays": 3},
+            {"rhythm": 1, "month_day": 0},
+            {"rhythm": 1, "month_day": 32},
+            {"rhythm": 1, "month_day": 1, "weekdays": [0]},
+            {"rhythm": 1, "weekdays": [0], "starts": "bald"},
+            {"rhythm": 1, "weekdays": [0], "starts": "9999-12-31"},
+            {"rhythm": 12, "month_day": 1, "starts": "2027-01-01", "season": [4, 10]},
+        ):
+            with self.assertRaises(Rejected, msg=data):
+                self.change(**data)
+        self.assertEqual(self.task()["rhythm"], 7)
 
     def test_out_of_season_is_not_due(self):
         with self.db.write() as con:
