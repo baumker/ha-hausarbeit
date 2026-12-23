@@ -44,6 +44,9 @@ class HomeAssistant:
     def notify(self, phone: str, message: str, title: str = "", data: dict | None = None):
         self._call(f"services/notify/{phone}", {"message": message, "title": title, "data": data or {}})
 
+    def set_sensor(self, sensor: str, state, attributes: dict):
+        self._call(f"states/sensor.{sensor}", {"state": str(state), "attributes": attributes})
+
     def events(self, *types: str):
         """Liefert Ereignisse, solange die Verbindung steht. Der erste Wert ist None und heißt: verbunden."""
         try:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Sensor `sensor.hausarbeit_faellig` für eigene Automationen und Dashboards.
+
 ## 0.5.0
 
 - Neuer Bereich „Level“ mit Punkten, Stufen, Monatsrangliste, ewiger Liste und Pokalen.

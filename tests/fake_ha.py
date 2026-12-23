@@ -13,6 +13,7 @@ class FakeHomeAssistant:
     def __init__(self):
         self.rooms = [{"id": "a1", "name": "Bad"}]
         self.states = []
+        self.sensors = {}
         self.sent = []  # (Handy, Nachricht)
         self.missing = set()  # Handys, die Home Assistant nicht mehr kennt
         self.broken = set()  # Handys, bei denen das Senden scheitert
@@ -45,6 +46,9 @@ class FakeHomeAssistant:
                     return self.answer({}, 502)
                 if self.path == "/api/template":
                     return self.answer(fake.rooms if "areas()" in body["template"] else None)
+                if self.path.startswith("/api/states/"):
+                    fake.sensors[self.path.removeprefix("/api/states/")] = body
+                    return self.answer(body)
                 phone = self.path.removeprefix("/api/services/notify/")
                 if phone in fake.missing:
                     return self.answer({}, 400)

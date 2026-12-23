@@ -39,6 +39,10 @@ Unter ⚙ stellst du die Uhrzeit ein und wählst für jede Person ihr Handy. Zur
 
 Unter „Bilder hochladen“ legst du eigene Bilder für die zehn Stufen und den Pokal ab. Wählst du mehrere auf einmal, bestimmt die Nummer im Dateinamen den Platz, etwa `04.png`, und `pokal.png` ist der Pokal. Größere Bilder verkleinert die App auf 256 × 256 Pixel. Die Bilder bleiben auf deinem Home Assistant.
 
+## Sensor
+
+`sensor.hausarbeit_faellig` zeigt, wie viele Aufgaben heute dran oder überfällig sind. Im Attribut `aufgaben` stehen ihre Namen. Du kannst ihn in Dashboards und Automationen verwenden. Nach einem Neustart von Home Assistant ist er nach spätestens einer Minute wieder da.
+
 ## Konfiguration
 
 | Option | Standard | Bedeutung |

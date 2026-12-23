@@ -40,6 +40,12 @@ def list_tasks(con) -> list[dict]:
     return [_as_dict(row, today) for row in rows]
 
 
+def list_due(con) -> list[dict]:
+    """Was heute dran ist, das am längsten Fällige zuerst."""
+    due = [t for t in list_tasks(con) if not t["archived"] and t["due_in"] is not None and t["due_in"] <= 0]
+    return sorted(due, key=lambda task: task["due_in"])
+
+
 def create(con, data: dict) -> int:
     return con.execute(
         "INSERT INTO tasks (title, symbol, category, effort, rhythm, added_at)"

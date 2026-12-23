@@ -24,8 +24,7 @@ class Reminders:
     def tick(self):
         """Läuft jede Minute und nach jeder Änderung: aufräumen, dann erinnern."""
         with self.db.read() as con:
-            due = [task for task in tasks.list_tasks(con) if not task["archived"] and _is_due(task)]
-            due.sort(key=lambda task: task["due_in"])
+            due = tasks.list_due(con)
             options = settings.load(con)
             persons = con.execute(
                 "SELECT id, ha_id, phone, reminded_on FROM persons WHERE phone IS NOT NULL"
@@ -157,10 +156,6 @@ class Reminders:
                 {"action": f"{ACTION}:{first}:{second}", "title": title} for first, second, title in buttons
             ]
         return data
-
-
-def _is_due(task: dict) -> bool:
-    return task["due_in"] is not None and task["due_in"] <= 0
 
 
 def _tag(task) -> str:

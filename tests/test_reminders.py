@@ -158,6 +158,15 @@ class ReminderTest(unittest.TestCase):
         self.assertEqual(self.history(), [])
         self.assertEqual(self.fake.take(), [])
 
+    def test_sensor_shows_due_tasks(self):
+        self.work.work()
+        sensor = self.fake.sensors["sensor.hausarbeit_faellig"]
+        self.assertEqual((sensor["state"], sensor["attributes"]["aufgaben"]), ("1", ["Bad"]))
+        with self.db.write() as con:
+            entries.create(con, {"task": self.bath}, KIM)
+        self.work.work()
+        self.assertEqual(self.fake.sensors["sensor.hausarbeit_faellig"]["state"], "0")
+
     def test_rooms_survive_an_outage(self):
         with self.db.write() as con:
             tasks.create(con, {"title": "Abfluss", "effort": 5, "category": "bad"})

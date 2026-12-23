@@ -44,7 +44,21 @@ class Background:
     def work(self):
         if time.monotonic() >= self._rooms_due and self._try("Räume lesen", self._refresh_rooms):
             self._rooms_due = time.monotonic() + ROOMS_EVERY
+        self._try("Sensor", self._publish_due)
         self._try("Erinnerungen", self.reminders.tick)
+
+    def _publish_due(self):
+        """Läuft jede Minute, weil der Sensor bei einem Neustart von Home Assistant verschwindet."""
+        with self.db.read() as con:
+            due = tasks.list_due(con)
+        attributes = {
+            "friendly_name": "Fällige Hausarbeit",
+            "icon": "mdi:spray-bottle",
+            "unit_of_measurement": "Aufgaben",
+            "state_class": "measurement",
+            "aufgaben": [task["title"] for task in due],
+        }
+        self.ha.set_sensor("hausarbeit_faellig", len(due), attributes)
 
     def _refresh_rooms(self):
         rooms = self.ha.rooms()
