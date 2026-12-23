@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- Turnus mit festen Tagen: einer oder mehrere Wochentage oder ein Tag im Monat, auf Wunsch nur alle paar Wochen oder Monate. Bestehende Aufgaben behalten ihren Turnus.
+
 ## 0.8.0
 
 - Eine Aufgabe kann mehrere Räume oder Bereiche haben, zum Beispiel Staubsaugen in allen Räumen.

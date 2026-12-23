@@ -33,7 +33,22 @@ export function due(task) {
   return `In ${task.due_in} Tagen`;
 }
 
-export function rhythm(days) {
+export const WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+
+export const every = (count, one, many) => (count === 1 ? one : `Alle ${count} ${many}`);
+
+export function rhythm({ rhythm: days, weekdays, month_day: monthDay, starts }) {
+  if (weekdays?.length) {
+    if (days === 1 && weekdays.length === 7) return "Jeden Tag";
+    if (days === 1 && weekdays.length === 1) return `Jeden ${WEEKDAYS[weekdays[0]]}`;
+    const names = weekdays.length === 1 ? WEEKDAYS[weekdays[0]] : weekdays.map((day) => WEEKDAYS[day].slice(0, 2)).join(", ").replace(/, (?=[^,]*$)/, " und ");
+    return `${every(days, "Jede Woche", "Wochen")} am ${names}`;
+  }
+  if (monthDay) {
+    const last = monthDay === 31;
+    if (days === 12) return `Jedes Jahr ${last ? "Ende" : `am ${monthDay}.`} ${MONTHS[Number(starts.slice(5, 7)) - 1]}`;
+    return `${every(days, "Jeden Monat", "Monate")} am ${last ? "letzten Tag" : `${monthDay}.`}`;
+  }
   if (days === null) return "Bei Bedarf";
   if (days === 1) return "Jeden Tag";
   if (days === 365) return "Einmal im Jahr";
@@ -47,6 +62,8 @@ export const places = (names) => (names.length < 3 ? names.join(", ") : `${names
 export const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 
 export const season = ([start, end]) => (start === end ? `Nur im ${MONTHS[start - 1]}` : `${MONTHS[start - 1]} bis ${MONTHS[end - 1]}`);
+
+export const date = (value, withYear) => (withYear ? dayNameWithYear : dayName).format(value);
 
 // Wert für <input type="datetime-local"> in der Zeitzone des Geräts.
 export function inputTime(date) {

@@ -80,6 +80,13 @@ MIGRATIONS = [
     ALTER TABLE tasks ADD COLUMN season_end INTEGER CHECK (season_end BETWEEN 1 AND 12);
     ALTER TABLE tasks ADD COLUMN first_due TEXT;
     """,
+    # Feste Termine: weekdays hat je Wochentag ein Bit, Montag ist 1. Dann zählt rhythm Wochen, mit month_day Monate.
+    # first_due ist bei ihnen der erste Termin, fixed_since der Tag, an dem sie eingestellt wurden.
+    """
+    ALTER TABLE tasks ADD COLUMN weekdays INTEGER CHECK (weekdays BETWEEN 1 AND 127);
+    ALTER TABLE tasks ADD COLUMN month_day INTEGER CHECK (month_day BETWEEN 1 AND 31);
+    ALTER TABLE tasks ADD COLUMN fixed_since TEXT;
+    """,
 ]
 
 

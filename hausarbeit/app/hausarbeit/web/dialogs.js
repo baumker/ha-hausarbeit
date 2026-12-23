@@ -81,7 +81,7 @@ export function openTask(task, state, { reload, onDone }) {
   const form = entryFields({ duration: task.effort, persons: [state.me.id] }, state.persons);
   openForm(
     `${task.symbol} ${task.title}`.trim(),
-    [h("p", { className: "muted" }, `${format.rhythm(task.rhythm)} · ${format.due(task)}${task.season ? ` · ${format.season(task.season)}` : ""}`), form.elements],
+    [h("p", { className: "muted" }, `${format.rhythm(task)} · ${format.due(task)}${task.season ? ` · ${format.season(task.season)}` : ""}`), form.elements],
     "Erledigt",
     async () => onDone(task, await api("POST", "entries", { task: task.id, ...form.read() })),
     h("button", { type: "button", className: "link", onclick: () => editTask(task, state, reload) }, "Aufgabe bearbeiten"),
@@ -151,6 +151,126 @@ function symbolPicker(value) {
 }
 
 const RHYTHMS = [1, 2, 3, 4, 7, 14, 30, 90, 180, 365];
+const MAX_EVERY = 12;
+const DAY = 86400000;
+
+const option = (value, label, chosen) => h("option", { value, selected: value === chosen }, label);
+const numbers = (count) => Array.from({ length: count }, (_, index) => index + 1);
+const isoDay = (date) => format.inputTime(date).slice(0, 10);
+
+// Zählt Wochen oder Monate, damit sich zwei Termine vergleichen lassen.
+function turn(day, weekly) {
+  const [year, month, date] = day.split("-").map(Number);
+  return weekly ? Math.floor((Date.UTC(year, month - 1, date) / DAY + 3) / 7) : year * 12 + month;
+}
+
+// Für jede Woche oder jeden Monat, der als Nächstes an der Reihe sein kann, der erste Termin ab heute.
+function nextDates(every, weekdays, monthDay) {
+  const now = new Date();
+  const [year, month, today] = [now.getFullYear(), now.getMonth(), now.getDate()];
+  const monday = today - ((now.getDay() + 6) % 7);
+  const dates = [];
+  for (let step = 0; dates.length < every; step++) {
+    const days = monthDay
+      ? [new Date(year, month + step, Math.min(monthDay, new Date(year, month + step + 1, 0).getDate()))]
+      : weekdays.map((weekday) => new Date(year, month, monday + step * 7 + weekday));
+    const first = days.find((day) => day >= new Date(year, month, today));
+    if (first) dates.push(first);
+  }
+  return dates;
+}
+
+function rhythmFields(task) {
+  const fixed = task?.weekdays.length ? "weeks" : task?.month_day ? "months" : null;
+  const chosen = task ? fixed ?? (task.rhythm === null ? "" : "days") : "weeks";
+  const mode = h(
+    "select",
+    { onchange: () => update() },
+    option("weeks", "An festen Wochentagen", chosen),
+    option("months", "An einem festen Tag im Monat", chosen),
+    option("days", "Einige Tage nach dem letzten Mal", chosen),
+    option("", "Bei Bedarf", chosen),
+  );
+
+  const today = new Date();
+  const picked = fixed === "weeks" ? task.weekdays : [(today.getDay() + 6) % 7];
+  const boxes = format.WEEKDAYS.map((name, index) =>
+    h("input", { type: "checkbox", value: index, checked: picked.includes(index), ariaLabel: name, onchange: () => update() }));
+  const weekdays = h(
+    "fieldset",
+    {},
+    h("legend", {}, "An welchen Tagen?"),
+    h("div", { className: "days" }, boxes.map((box, index) => h("label", {}, box, h("span", {}, format.WEEKDAYS[index].slice(0, 2))))),
+  );
+  const monthDay = h(
+    "select",
+    { onchange: () => update() },
+    numbers(31).map((day) => option(day, day === 31 ? "Am letzten Tag" : `Am ${day}.`, task?.month_day ?? today.getDate())),
+  );
+  const monthDayField = field("An welchem Tag?", monthDay);
+  const shortMonths = h("small", { className: "muted" }, "In kürzeren Monaten gilt der letzte Tag.");
+  monthDayField.append(shortMonths);
+
+  const everySelect = (own, one, many) =>
+    h("select", { onchange: () => update() }, numbers(MAX_EVERY).map((count) => option(count, format.every(count, one, many), fixed === own ? task.rhythm : 1)));
+  const weeks = everySelect("weeks", "Jede Woche", "Wochen");
+  const months = everySelect("months", "Jeden Monat", "Monate");
+  const weeksField = field("In welchem Abstand?", weeks);
+  const monthsField = field("In welchem Abstand?", months);
+
+  // Bei „alle 2 Wochen“ muss klar sein, welche Woche gemeint ist.
+  let wanted = task?.starts;
+  const starts = h("select", { onchange: () => { wanted = starts.value; } });
+  const startsField = field("Nächstes Mal", starts);
+
+  const days = task && !fixed && task.rhythm !== null ? task.rhythm : 7;
+  const isOwn = !RHYTHMS.includes(days);
+  const distance = h(
+    "select",
+    { onchange: () => update() },
+    RHYTHMS.map((count) => option(count, format.rhythm({ rhythm: count }), days)),
+    h("option", { value: "own", selected: isOwn }, "Eigener Abstand in Tagen …"),
+  );
+  const distanceField = field("In welchem Abstand?", distance, "Zählt ab dem letzten Abhaken.");
+  const own = h("input", { type: "number", inputMode: "numeric", min: 1, max: 3650, value: days, ariaLabel: "Abstand in Tagen" });
+
+  const read = () => {
+    const weekly = mode.value === "weeks";
+    if (weekly || mode.value === "months") {
+      return {
+        rhythm: Number((weekly ? weeks : months).value),
+        weekdays: weekly ? boxes.filter((box) => box.checked).map((box) => Number(box.value)) : [],
+        month_day: weekly ? null : Number(monthDay.value),
+      };
+    }
+    return { rhythm: mode.value === "" ? null : Number(distance.value === "own" ? own.value : distance.value), weekdays: [], month_day: null };
+  };
+
+  const update = () => {
+    const { rhythm, weekdays: chosenDays, month_day: day } = read();
+    const weekly = mode.value === "weeks";
+    weekdays.hidden = weeksField.hidden = !weekly;
+    monthDayField.hidden = monthsField.hidden = mode.value !== "months";
+    shortMonths.hidden = day !== 29 && day !== 30;
+    distanceField.hidden = mode.value !== "days";
+    own.hidden = own.disabled = mode.value !== "days" || distance.value !== "own";
+    own.required = !own.hidden;
+    const dates = chosenDays.length || day ? nextDates(rhythm, chosenDays, day) : [];
+    startsField.hidden = dates.length < 2;
+    const same = dates.map(isoDay).find((value) => wanted && (turn(value, weekly) - turn(wanted, weekly)) % rhythm === 0);
+    starts.replaceChildren(...dates.map((date) => option(isoDay(date), format.date(date, !weekly), same)));
+  };
+  update();
+
+  return {
+    elements: [field("Wie oft?", mode), weekdays, monthDayField, weeksField, monthsField, startsField, distanceField, own],
+    read: () => {
+      const values = read();
+      if (mode.value === "weeks" && !values.weekdays.length) throw new Error("Bitte mindestens einen Wochentag auswählen");
+      return { ...values, starts: starts.value || null };
+    },
+  };
+}
 
 // place ist der Raum, nach dem die Liste gerade gefiltert ist.
 export function editTask(task, state, reload, place = "") {
@@ -158,18 +278,7 @@ export function editTask(task, state, reload, place = "") {
   const symbol = symbolPicker(task?.symbol ?? "");
   const minutes = minutesInput(task?.effort ?? 15);
 
-  const own = h("input", {
-    type: "number", inputMode: "numeric", min: 1, max: 3650, value: task?.rhythm ?? 7, ariaLabel: "Rhythmus in Tagen",
-  });
-  const current = task ? task.rhythm : 7;
-  const isOwn = current !== null && !RHYTHMS.includes(current);
-  const rhythm = h(
-    "select",
-    { onchange: () => toggle() },
-    h("option", { value: "", selected: current === null }, "Bei Bedarf"),
-    RHYTHMS.map((count) => h("option", { value: count, selected: count === current }, format.rhythm(count))),
-    h("option", { value: "own", selected: isOwn }, "Eigener Abstand in Tagen …"),
-  );
+  const rhythm = rhythmFields(task);
 
   const chosen = task?.places ?? [place].filter(Boolean);
   const names = [...new Set([...state.rooms, ...state.tasks.flatMap((item) => item.places)])];
@@ -202,8 +311,6 @@ export function editTask(task, state, reload, place = "") {
 
   const toggle = () => {
     seasonEnd.hidden = seasonStart.value === "";
-    own.hidden = own.disabled = rhythm.value !== "own";
-    own.required = !own.hidden;
   };
   toggle();
 
@@ -229,8 +336,7 @@ export function editTask(task, state, reload, place = "") {
     [
       field("Name", name),
       symbol.element,
-      field("Wie oft?", rhythm),
-      own,
+      rhythm.elements,
       field("Saison", seasonStart),
       seasonEnd,
       field("Üblicher Aufwand in Minuten", minutes, "Eine Minute gibt einen Punkt."),
@@ -243,7 +349,7 @@ export function editTask(task, state, reload, place = "") {
         title: name.value,
         symbol: symbol.read(),
         effort: Number(minutes.value),
-        rhythm: rhythm.value === "" ? null : Number(rhythm.value === "own" ? own.value : rhythm.value),
+        ...rhythm.read(),
         season: seasonStart.value === "" ? null : [Number(seasonStart.value), Number(seasonEnd.value)],
         places: [...boxes.filter((box) => box.checked).map((box) => box.value), newPlace.value.trim()].filter(Boolean),
       });
@@ -298,7 +404,7 @@ export async function openStarter(reload) {
       { className: "pack", onchange: update },
       h("legend", {}, h("label", {}, all, pack.title)),
       pack.tasks.map((task, index) => {
-        const details = [format.rhythm(task.rhythm), format.minutes(task.effort), task.season && format.season(task.season), format.places(task.rooms)];
+        const details = [format.rhythm(task), format.minutes(task.effort), task.season && format.season(task.season), format.places(task.rooms)];
         return h(
           "label",
           {},

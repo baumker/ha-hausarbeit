@@ -11,7 +11,24 @@ Alle, die mitmachen, öffnen die App einmal mit dem eigenen Benutzer. Danach ste
 - **Balken:** Frisch erledigt ist er voll, am Fälligkeitstag leer.
 - **Verlauf:** Jeden Eintrag kannst du ändern, löschen und wieder zurückholen.
 
-Eine Aufgabe ist wieder fällig, wenn seit der letzten Erledigung so viele Tage vergangen sind, wie der Rhythmus vorgibt. Neue Aufgaben sind sofort fällig.
+## Turnus
+
+Bei jeder Aufgabe wählst du unter „Wie oft?“, wann sie dran ist:
+
+| Auswahl | Beispiel | Fällig |
+|---|---|---|
+| An festen Wochentagen | jeden Montag, alle 2 Wochen am Di und Fr | an diesen Tagen, alle 1 bis 12 Wochen |
+| An einem festen Tag im Monat | jeden Monat am 1., alle 3 Monate am letzten Tag | an diesem Tag, alle 1 bis 12 Monate |
+| Einige Tage nach dem letzten Mal | alle 2 Wochen | so viele Tage nach dem letzten Abhaken, neue Aufgaben sofort |
+| Bei Bedarf | | nie |
+
+Für feste Tage gilt:
+
+- **Nicht geschafft:** Die Aufgabe bleibt fällig, bis jemand sie abhakt. Einmal abhaken holt alles Verpasste nach.
+- **Zu spät abgehakt:** Der nächste Termin bleibt, wo er ist.
+- **Früher abgehakt:** Das gilt schon für den nächsten Termin, wenn er näher liegt als der letzte. Machst du die Montagsaufgabe am Samstag, ist sie am Montag nicht noch einmal dran.
+- **Kurze Monate:** Gibt es den 29., 30. oder 31. nicht, gilt der letzte Tag des Monats.
+- **Alle paar Wochen oder Monate:** Unter „Nächstes Mal“ wählst du, mit welchem Termin es losgeht.
 
 ## Startset
 
