@@ -30,6 +30,7 @@ STATIC = {
             "app.js",
             "api.js",
             "cards.js",
+            "celebrate.js",
             "dialogs.js",
             "dom.js",
             "format.js",

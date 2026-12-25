@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0
+
+- Beim Abhaken gibt es ein kleines Pixel-Feuerwerk, und das Handy vibriert mit. Wer Animationen am Gerät abgeschaltet hat, spürt nur die Vibration.
+- Die Aufgabe bleibt nach dem Abhaken kurz durchgestrichen stehen. Die Liste ordnet sich erst neu, wenn du mit dem Abhaken fertig bist.
+
 ## 0.9.0
 
 - Turnus mit festen Tagen: einer oder mehrere Wochentage oder ein Tag im Monat, auf Wunsch nur alle paar Wochen oder Monate. Bestehende Aufgaben behalten ihren Turnus.

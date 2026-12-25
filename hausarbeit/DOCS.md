@@ -7,6 +7,7 @@ Alle, die mitmachen, öffnen die App einmal mit dem eigenen Benutzer. Danach ste
 ## Abhaken
 
 - **Haken antippen:** Die Aufgabe gilt als jetzt von dir erledigt. „Rückgängig“ erscheint für einige Sekunden.
+- **Feuerwerk und Vibration:** Beides kommt bei jedem Abhaken in der App, vibrieren können nur Android-Handys. Sind am Gerät Animationen abgeschaltet, bleibt es bei der Vibration.
 - **Aufgabe antippen:** Hier trägst du etwas nach, wählst mehrere Personen oder änderst Dauer und Notiz. Auch das Bearbeiten der Aufgabe liegt hier.
 - **Balken:** Frisch erledigt ist er voll, am Fälligkeitstag leer.
 - **Verlauf:** Jeden Eintrag kannst du ändern, löschen und wieder zurückholen.
