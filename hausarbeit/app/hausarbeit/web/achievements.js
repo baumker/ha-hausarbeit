@@ -19,7 +19,7 @@ const progress = ({ value, goal }) => `${number.format(Math.min(value, goal))} /
 
 function state(item) {
   if (item.step === item.steps) return item.steps > 1 ? "Gold" : "Geschafft";
-  return item.goal > 1 ? progress(item) : "Offen";
+  return item.steps > 1 ? progress(item) : "Offen";
 }
 
 function details(item) {

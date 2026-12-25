@@ -87,6 +87,8 @@ MIGRATIONS = [
     ALTER TABLE tasks ADD COLUMN month_day INTEGER CHECK (month_day BETWEEN 1 AND 31);
     ALTER TABLE tasks ADD COLUMN fixed_since TEXT;
     """,
+    # Zeitpunkt, zu dem jemand first_due bei „alle X Tage“ selbst gewählt hat. Erst ein späteres Abhaken löst ihn ab.
+    "ALTER TABLE tasks ADD COLUMN planned_at TEXT;",
 ]
 
 
