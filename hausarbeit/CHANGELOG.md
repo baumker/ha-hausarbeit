@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Eigenes Symbol und Logo, im App Store und oben in der App.
+
 ## 0.9.0
 
 - Turnus mit festen Tagen: einer oder mehrere Wochentage oder ein Tag im Monat, auf Wunsch nur alle paar Wochen oder Monate. Bestehende Aufgaben behalten ihren Turnus.

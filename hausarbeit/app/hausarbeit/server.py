@@ -41,6 +41,7 @@ STATIC = {
     },
     # Mitgelieferte Figuren, solange niemand eigene hochgeladen hat.
     **{f"/figures/{slot}.png": (f"figures/{slot}.png", "image/png") for slot in range(1, images.CUP + 1)},
+    "/icon.png": ("icon.png", "image/png"),
     "/cards.css": ("cards.css", "text/css; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
