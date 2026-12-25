@@ -282,6 +282,33 @@ class TaskTest(unittest.TestCase):
         self.change(rhythm=1, weekdays=[0])
         self.assertIsNone(self.change(rhythm=None)["due_in"])
 
+    def test_every_few_days_from_a_chosen_day(self):
+        self.check()
+        self.now += timedelta(minutes=1)
+        self.assertEqual(self.change(rhythm=14)["due_in"], 14)
+        self.assertEqual(self.change(rhythm=14, starts="2026-03-13")["due_in"], 3)
+        self.assertEqual(self.change(title="Bad oben", rhythm=14)["due_in"], 3)
+        self.check(finished_at="2026-03-09T12:00:00+01:00")  # nachgetragen, ändert den gewählten Tag nicht
+        self.assertEqual(self.task()["due_in"], 3)
+        self.now = NOON + timedelta(days=2)
+        self.check()  # einen Tag früher
+        self.assertEqual(self.task()["due_in"], 14)
+        self.assertEqual(self.change(rhythm=14, starts="2026-03-01")["due_in"], 0)
+        self.assertEqual(self.change(rhythm=1, weekdays=[0])["due_in"], 4)
+
+    def test_new_task_from_a_chosen_day(self):
+        with self.db.write() as con:
+            tasks.create(con, {"title": "A", "effort": 5, "rhythm": 7, "starts": "2026-04-10"})
+            self.assertEqual(tasks.list_tasks(con)[0]["due_in"], 31)
+
+    def test_every_year(self):
+        self.assertEqual(self.change(rhythm=12, month_day=29, starts="2027-02-28")["starts"], "2027-02-28")
+        self.assertEqual(self.change(rhythm=12, month_day=1, starts="2026-04-01")["due_in"], 22)
+        self.now = NOON + timedelta(days=30)
+        self.assertEqual(self.change(title="Neu", rhythm=12, month_day=1, starts="2027-04-01")["due_in"], -8)
+        self.check()
+        self.assertEqual(self.task()["due_in"], 357)
+
     def test_bad_fixed_dates_are_rejected(self):
         for data in (
             {"weekdays": [0]},

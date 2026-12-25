@@ -15,20 +15,20 @@ Alle, die mitmachen, öffnen die App einmal mit dem eigenen Benutzer. Danach ste
 
 Bei jeder Aufgabe wählst du unter „Wie oft?“, wann sie dran ist:
 
-| Auswahl | Beispiel | Fällig |
+| Auswahl | Du wählst | Fällig |
 |---|---|---|
-| An festen Wochentagen | jeden Montag, alle 2 Wochen am Di und Fr | an diesen Tagen, alle 1 bis 12 Wochen |
-| An einem festen Tag im Monat | jeden Monat am 1., alle 3 Monate am letzten Tag | an diesem Tag, alle 1 bis 12 Monate |
-| Einige Tage nach dem letzten Mal | alle 2 Wochen | so viele Tage nach dem letzten Abhaken, neue Aufgaben sofort |
-| Bei Bedarf | | nie |
+| Jede Woche | einen oder mehrere Wochentage | jede Woche an diesen Tagen |
+| Jedes Jahr | Tag und Monat | jedes Jahr an diesem Tag |
+| Alle X Tage | die Anzahl der Tage und den ersten Tag | zuerst am gewählten Tag, danach so viele Tage nach dem letzten Abhaken |
 
-Für feste Tage gilt:
+Für „Jede Woche“ und „Jedes Jahr“ gilt:
 
 - **Nicht geschafft:** Die Aufgabe bleibt fällig, bis jemand sie abhakt. Einmal abhaken holt alles Verpasste nach.
 - **Zu spät abgehakt:** Der nächste Termin bleibt, wo er ist.
 - **Früher abgehakt:** Das gilt schon für den nächsten Termin, wenn er näher liegt als der letzte. Machst du die Montagsaufgabe am Samstag, ist sie am Montag nicht noch einmal dran.
-- **Kurze Monate:** Gibt es den 29., 30. oder 31. nicht, gilt der letzte Tag des Monats.
-- **Alle paar Wochen oder Monate:** Unter „Nächstes Mal“ wählst du, mit welchem Termin es losgeht.
+- **29. Februar:** In den anderen Jahren gilt der 28.
+
+Aufgaben aus früheren Versionen können einen Turnus haben, der nicht mehr zur Auswahl steht, etwa „Jeden Monat am 1.“ oder „Alle 2 Wochen am Dienstag“. Auch „Schnee räumen“ aus dem Startset ist nur bei Bedarf dran. Solche Aufgaben laufen unverändert weiter. Beim Bearbeiten steht ihr Turnus als „Wie bisher“ da, bis du etwas anderes wählst.
 
 ## Startset
 

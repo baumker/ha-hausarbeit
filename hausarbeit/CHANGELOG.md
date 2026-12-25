@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0
+
+- „Wie oft?“ ist einfacher: jede Woche an gewählten Wochentagen, jedes Jahr an einem Tag oder alle X Tage. Bei „alle X Tage“ wählst du jetzt auch den ersten Tag.
+- Bestehende Aufgaben behalten ihren Turnus, ihre Termine und ihren Verlauf. Was es nicht mehr zur Auswahl gibt, etwa ein Tag im Monat, läuft unverändert weiter und steht beim Bearbeiten als „Wie bisher“ da.
+
 ## 0.9.0
 
 - Turnus mit festen Tagen: einer oder mehrere Wochentage oder ein Tag im Monat, auf Wunsch nur alle paar Wochen oder Monate. Bestehende Aufgaben behalten ihren Turnus.
