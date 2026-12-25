@@ -1,9 +1,17 @@
 # Changelog
 
-## 0.12.0
+## 0.13.0
 
 - Achievements unter „Level“: zwölf Abzeichen, sieben davon in Bronze, Silber und Gold. Euer bisheriger Verlauf zählt mit.
 - Dazu geheime Achievements, die erst erscheinen, wenn ihr sie entdeckt.
+
+## 0.12.0
+
+- Zwei Ranglisten: eine für den Monat und eine für das Jahr. Die Jahresliste ersetzt die ewige und startet jeden 1. Januar neu.
+- Monat und Jahr haben eigene Level. Für jede Stufe braucht es im Jahr halb so viele Punkte wie bisher, im Monat ein Zehntel davon.
+- Verlauf für das Jahr: Punkte und Stand Monat für Monat, auch für frühere Jahre.
+- Zehn neue Weltraum-Figuren und ein Pokal für das Jahr. Die bisherigen Figuren gehören zum Monat, einmal freigeschaltete bleiben in der Sammlung.
+- Der Verlauf, alle Punkte, Pokale und eigenen Bilder bleiben erhalten. Karten, die „Ewig“ zeigten, zeigen jetzt das Jahr.
 
 ## 0.11.0
 

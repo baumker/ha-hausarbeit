@@ -220,6 +220,8 @@ input[type="file"] { padding: 0.5rem 0.75rem; }
 
 /* Level */
 .figure { display: grid; place-items: center; flex: none; aspect-ratio: 1; border-radius: 0.375rem; background: #000; color: #a2ad97; font-weight: 700; object-fit: contain; }
+.board { margin-top: 1rem; }
+.board .segments { margin: 0; }
 .hero { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--card); }
 .hero .figure { width: 8rem; font-size: 2.5rem; }
 .hero > div:last-child { flex: 1; min-width: 0; }
@@ -236,9 +238,21 @@ input[type="file"] { padding: 0.5rem 0.75rem; }
 .segments button:first-child { border-radius: 0.375rem 0 0 0.375rem; }
 .segments button:last-child { border-radius: 0 0.375rem 0.375rem 0; }
 .segments [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.months-past { margin-top: 0.75rem; }
-.months-past summary { min-height: 2.75rem; align-content: center; cursor: pointer; }
-.months-past .figure { width: 2.5rem; font-size: 1.125rem; }
+.past { margin-top: 0.75rem; }
+.past summary { min-height: 2.75rem; align-content: center; cursor: pointer; }
+.past .figure { width: 2.5rem; font-size: 1.125rem; }
+.year-head { display: flex; align-items: center; gap: 0.5rem; }
+.year-head h2 { flex: 1; }
+.year-head button { width: 2.75rem; padding: 0; font-size: 1.25rem; }
+.year { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin-bottom: 0.75rem; }
+.year button { display: block; padding: 0.375rem 0.125rem; border: 0; background: none; font-size: 0.875rem; }
+.year [aria-pressed="true"] { background: var(--card); outline: 2px solid var(--accent); font-weight: 700; }
+.bars { display: flex; align-items: end; justify-content: center; gap: 1px; height: 7rem; margin-bottom: 0.25rem; border-bottom: 1px solid var(--line); }
+.bars i { flex: 1; max-width: 1rem; background: var(--person); }
+.short { color: var(--muted); }
+.year button:disabled { opacity: 0.45; }
+.rank .points small { display: block; color: var(--muted); font-weight: 400; text-align: right; }
+.rank .points { text-align: right; }
 .share { display: flex; gap: 2px; height: 1.5rem; margin-bottom: 0.75rem; }
 .share i { min-width: 2px; background: var(--person); }
 .share-list { display: grid; gap: 0.25rem; }

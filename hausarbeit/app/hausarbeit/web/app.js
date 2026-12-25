@@ -132,7 +132,7 @@ const levelActions = {
     document.getElementById(focused)?.focus({ preventScroll: true });
   },
   remember: (change) => Object.assign(choice, change),
-  images: () => openImages(stats, reload),
+  images: () => openImages(stats, choice.board, reload),
 };
 
 document.querySelector("#add").addEventListener("click", taskActions.add);

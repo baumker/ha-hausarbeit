@@ -63,13 +63,15 @@ Unter ⚙ stellst du die Uhrzeit ein und wählst für jede Person ihr Handy. Zur
 ## Level
 
 - **Punkte:** Eine Minute Aufwand gibt einen Punkt. Es zählt der Aufwand, der bei der Aufgabe steht, nicht die eingetragene Dauer. Wer etwas zusammen macht, teilt sich die Punkte.
-- **Stufen:** Jedes Level kostet 100 Punkte mehr als das vorige. Alle zwei Level gibt es eine neue Figur. Punkte verfallen nicht.
-- **Rangliste:** Sie startet jeden Monat neu. Wer vorne liegt, bekommt am Monatsende einen Pokal, bei Gleichstand alle Ersten. Die ewige Liste zählt alles.
+- **Monat und Jahr:** Beide zählen dieselben Punkte, haben aber eigene Level, Figuren und Pokale. Oben schaltest du zwischen ihnen um. Der Monat startet an jedem Ersten neu, das Jahr am 1. Januar.
+- **Stufen:** Jedes Level kostet im Monat 5 Punkte mehr als das vorige, im Jahr 50. Die höchste Figur gibt es im Monat ab 855 Punkten, im Jahr ab 8.550. Alle zwei Level gibt es eine neue Figur. Einmal freigeschaltete Figuren bleiben in deiner Sammlung.
+- **Rangliste:** Wer am Ende des Monats oder Jahres vorne liegt, bekommt einen Pokal, bei Gleichstand alle Ersten. Frühere Monate und Jahre stehen unter der Liste.
+- **Verlauf:** In der Jahresansicht siehst du die Punkte Monat für Monat. Tippst du auf einen Monat, erscheint der Stand von damals mit der passenden Figur.
 - **Aktivität und Wochentage:** Sie zeigen die eingetragenen Minuten der letzten 26 Wochen.
 
 ### Achievements
 
-Tippe unter „Level“ auf ein Achievement, dann siehst du, was dafür fehlt. Es zählt nur, was du selbst abgehakt hast, auch rückwirkend. Welche Aufgaben ihr angelegt habt und ob sie aus dem Startset stammen, ist egal.
+Tippe unter „Level“ auf ein Achievement, dann siehst du, was dafür fehlt. Es zählt nur, was du erledigt hast, auch rückwirkend. Welche Aufgaben ihr angelegt habt und ob sie aus dem Startset stammen, ist egal.
 
 | Achievement | Dafür brauchst du |
 |---|---|
@@ -90,7 +92,7 @@ Außerdem gibt es geheime Achievements. Sie erscheinen erst, wenn du sie entdeck
 
 ### Eigene Bilder
 
-Die Figuren und der Pokal sind schon dabei. Unter „Eigene Bilder“ kannst du sie durch andere ersetzen und auch wieder zurückwechseln. Wählst du mehrere auf einmal, bestimmt die Nummer im Dateinamen den Platz, etwa `04.png`, und `pokal.png` ist der Pokal. Größere Bilder verkleinert die App auf 256 × 256 Pixel. Die Bilder bleiben auf deinem Home Assistant.
+Die Figuren und Pokale sind schon dabei. Unter „Eigene Bilder“ kannst du die Bilder für den gewählten Zeitraum durch andere ersetzen und auch wieder zurückwechseln. Wählst du mehrere auf einmal, bestimmt die Nummer im Dateinamen den Platz, etwa `04.png`, und `pokal.png` ist der Pokal. Größere Bilder verkleinert die App auf 256 × 256 Pixel. Die Bilder bleiben auf deinem Home Assistant.
 
 ## Dashboard-Karten
 
@@ -99,8 +101,8 @@ Unter ⚙ tippst du auf **Karten einrichten** und lädst danach Home Assistant e
 | Karte | Zeigt | Einstellungen |
 |---|---|---|
 | Aufgaben | was dran ist, mit Haken und „Rückgängig“ | ein Raum, Vorschau in Tagen, beim Abhaken fragen, wer es war |
-| Level | Figur, Punkte und Fortschritt | eine feste Person statt der angemeldeten |
-| Rangliste | dieser Monat, ewige Liste und frühere Monate | welche Liste zuerst erscheint |
+| Level | Figur, Punkte und Fortschritt | eine feste Person statt der angemeldeten, Monat oder Jahr |
+| Rangliste | dieser Monat, dieses Jahr und frühere | welche Liste zuerst erscheint |
 | Aktivität | Heatmap der letzten 26 Wochen | keine |
 
 - **Wer hat abgehakt?** Die Karte schreibt die Aufgabe dem Konto gut, das in Home Assistant angemeldet ist. Hat dieses Konto die App noch nie geöffnet, etwa das eines Tablets an der Wand, fragt die Karte nach der Person. Das Konto taucht dadurch nicht in der Rangliste auf.
