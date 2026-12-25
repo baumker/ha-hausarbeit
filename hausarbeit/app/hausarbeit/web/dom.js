@@ -18,6 +18,7 @@ export function showToast(text, action) {
   clearTimeout(toastTimer);
   toast.replaceChildren(h("span", {}, text));
   if (action) {
+    toast.prepend(...(action.pictures ?? []));
     toast.append(h("button", { type: "button", onclick: () => { hideToast(); action.run(); } }, action.label));
   }
   toast.hidden = false;

@@ -1,3 +1,4 @@
+import { announce, badge } from "./achievements.js";
 import { api } from "./api.js";
 import { editEntry, editTask, openStarter, openTask, restoreFocus } from "./dialogs.js";
 import { showToast } from "./dom.js";
@@ -56,9 +57,10 @@ const guarded = (action) => async (...args) => {
   }
 };
 
-async function announceDone(task, { id }) {
+async function announceDone(task, { id, earned }) {
   await reload();
-  showToast(`${task.title} erledigt`, {
+  showToast(announce(task.title, earned), {
+    pictures: earned?.map(badge),
     label: "Rückgängig",
     run: guarded(async () => {
       await api("DELETE", `entries/${id}`);

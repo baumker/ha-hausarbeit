@@ -1,3 +1,4 @@
+import { achievements } from "./achievements.js";
 import { api, asset } from "./api.js";
 import { field, openForm } from "./dialogs.js";
 import { h } from "./dom.js";
@@ -214,6 +215,7 @@ export function renderLevel(stats, myId, choice, actions) {
   return [
     hero(stats, me),
     ranking(stats, choice, actions),
+    achievements(stats),
     shares(stats, choice.period, actions.choose),
     heatmap(stats, choice.who, actions.choose),
     weekdays(stats),
