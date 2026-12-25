@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from hausarbeit import achievements, entries, images, server, tasks
+from hausarbeit import achievements, entries, images, server, stats, tasks
 
 from .test_stats import ALEX, KIM, DataTest
 
@@ -94,7 +94,7 @@ class AchievementTest(DataTest):
                 entries.set_removed(con, entry, True)
 
     def test_cups(self):
-        months = [{"month": "2026-02", "winners": [KIM, ALEX]}, {"month": "2025-12", "winners": [ALEX]}]
+        months = [{"period": "2026-02", "winners": [KIM, ALEX]}, {"period": "2025-12", "winners": [ALEX]}]
         self.assertEqual(self.own(KIM, months)["pokal"]["day"], "2026-02-28")
         item = self.own(ALEX, months)["pokal"]
         self.assertEqual((item["value"], item["step"], item["day"]), (2, 1, "2025-12-31"))
@@ -122,3 +122,9 @@ class AchievementTest(DataTest):
             images.check((server.WEB / server.STATIC[f"/badges/{name}.png"][0]).read_bytes())
         files = {path.stem for path in (server.WEB / "badges").iterdir()}
         self.assertEqual(files, set(achievements.PICTURES))
+
+    def test_cups_come_from_the_ranking(self):
+        self.at("2026-02-10T12:00")
+        with self.db.read() as con:
+            past = stats.overview(con)["boards"]["month"]["past"]
+        self.assertEqual(self.own(KIM, past)["pokal"]["day"], "2026-02-28")

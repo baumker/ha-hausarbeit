@@ -117,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
             me = self.person(query)
             with self.server.db.read() as con:
                 result = stats.overview(con)
-                own = achievements.overview(con, me["id"], result["months"])
+                own = achievements.overview(con, me["id"], result["boards"]["month"]["past"])
                 self.send_json({**result, "me": me["id"], "achievements": own})
         elif match := re.fullmatch(r"/api/images/([0-9]{1,2})", path):
             with self.server.db.read() as con:

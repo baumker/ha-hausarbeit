@@ -217,7 +217,7 @@ PICTURES = (*(f"rahmen-{frame}" for frame in FRAMES), *(achievement.id for achie
 def overview(con, person: int, months: list[dict]) -> list[dict]:
     """months sind die abgeschlossenen Monate aus der Auswertung, neueste zuerst."""
     entries = _entries(con, person)
-    wins = [_last_day(month["month"]) for month in reversed(months) if person in month["winners"]]
+    wins = [_last_day(month["period"]) for month in reversed(months) if person in month["winners"]]
     result = [_progress(achievement, entries, wins) for achievement in ALL]
     return [item for item in result if item["step"] or not item["secret"]]
 

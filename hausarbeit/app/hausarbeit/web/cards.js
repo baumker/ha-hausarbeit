@@ -200,7 +200,7 @@ class TasksCard extends Card {
 }
 
 const PERIODS = [{ value: "month", label: "Dieser Monat" }, { value: "year", label: "Dieses Jahr" }];
-// „total“ steht in Karten von vor 0.11.0 und hieß „Ewig“.
+// „total“ steht in Karten von vor 0.12.0 und hieß „Ewig“.
 const boardOf = ({ board }) => (["year", "total"].includes(board) ? "year" : "month");
 
 class LevelCard extends Card {
