@@ -1,5 +1,7 @@
 # Hausarbeit
 
+<img src="hausarbeit/logo.png" width="230" alt="Logo: Pixelfrosch als Haus mit rotem Dach und weißem Haken">
+
 Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ihr hakt ab, was erledigt ist, bekommt fällige Aufgaben aufs Handy und steigt mit Punkten von der Staubquappe zur Haushaltslegende auf.
 
 <p>
