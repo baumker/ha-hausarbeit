@@ -1,12 +1,17 @@
 # Changelog
 
-## 0.11.0
+## 0.12.0
 
 - Zwei Ranglisten: eine für den Monat und eine für das Jahr. Die Jahresliste ersetzt die ewige und startet jeden 1. Januar neu.
 - Monat und Jahr haben eigene Level. Für jede Stufe braucht es im Jahr halb so viele Punkte wie bisher, im Monat ein Zehntel davon.
 - Verlauf für das Jahr: Punkte und Stand Monat für Monat, auch für frühere Jahre.
 - Zehn neue Weltraum-Figuren und ein Pokal für das Jahr. Die bisherigen Figuren gehören zum Monat, einmal freigeschaltete bleiben in der Sammlung.
 - Der Verlauf, alle Punkte, Pokale und eigenen Bilder bleiben erhalten. Karten, die „Ewig“ zeigten, zeigen jetzt das Jahr.
+
+## 0.11.0
+
+- Beim Abhaken gibt es ein kleines Pixel-Feuerwerk, und das Handy vibriert mit. Wer Animationen am Gerät abgeschaltet hat, spürt nur die Vibration.
+- Die Aufgabe bleibt nach dem Abhaken kurz durchgestrichen stehen. Die Liste ordnet sich erst neu, wenn du mit dem Abhaken fertig bist.
 
 ## 0.10.0
 

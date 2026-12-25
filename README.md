@@ -7,6 +7,7 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 <p>
 <img src="docs/aufgaben.png" width="205" alt="Aufgabenliste mit fälligen Aufgaben, Raumfilter und Haken zum Abhaken">
 <img src="docs/level.png" width="205" alt="Level mit Pixelfrosch, Fortschritt und Rangliste des Monats">
+<img src="docs/jahr.png" width="205" alt="Jahresansicht mit Punkten Monat für Monat und dem Stand im gewählten Monat">
 <img src="docs/auswertung.png" width="205" alt="Heatmap der letzten 26 Wochen und Minuten je Wochentag">
 <img src="docs/startset.png" width="205" alt="Startset, aus dem ihr Aufgaben auswählt">
 </p>

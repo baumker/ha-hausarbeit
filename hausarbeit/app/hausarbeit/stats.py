@@ -92,16 +92,16 @@ def overview(con) -> dict:
         "since": min(days, default=None),
         "boards": boards,
         "history": _history(periods["month"]),
-        "persons": [{**person, "ranks": ranks[person["id"]], **_before_011(ranks[person["id"]])} for person in persons],
+        "persons": [{**person, "ranks": ranks[person["id"]], **_before_012(ranks[person["id"]])} for person in persons],
         "days": {day: _rounded(minutes) for day, minutes in days.items()},
         "images": images.versions(con),
-        "stages": boards["month"]["stages"],  # wie _before_011
-        "months": [{**past, "month": past["period"]} for past in boards["month"]["past"]],  # wie _before_011
+        "stages": boards["month"]["stages"],  # wie _before_012
+        "months": [{**past, "month": past["period"]} for past in boards["month"]["past"]],  # wie _before_012
     }
 
 
-def _before_011(ranks: dict) -> dict:
-    """Dashboards, die beim Update offen sind, laufen bis zum Neuladen mit den Karten von vor 0.11.0 weiter."""
+def _before_012(ranks: dict) -> dict:
+    """Dashboards, die beim Update offen sind, laufen bis zum Neuladen mit den Karten von vor 0.12.0 weiter."""
     return {**ranks["year"], "month": ranks["month"]["points"], "cups": ranks["month"]["cups"]}
 
 

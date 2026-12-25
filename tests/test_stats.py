@@ -94,7 +94,7 @@ class StatsTest(DataTest):
         self.assertEqual((self.ranks(KIM, "stage"), self.ranks(KIM, "best_stage")), ((0, 0), (5, 1)))
 
     def test_open_dashboards_survive_the_update(self):
-        """Karten von vor 0.11.0 lesen diese Felder, bis jemand Home Assistant neu lädt."""
+        """Karten von vor 0.12.0 lesen diese Felder, bis jemand Home Assistant neu lädt."""
         self.done("2026-02-10", [KIM])
         self.done("2026-03-10", [KIM])
         result, kim = self.overview(), self.persons()[KIM]
