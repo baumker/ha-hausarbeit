@@ -92,7 +92,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(Config(Path(".")).address, "0.0.0.0")
 
     def test_web_files_are_served_and_nothing_else(self):
-        for path in ("/", "//", "/app.js", "/dialogs.js", "/style.css"):
+        for path in ("/", "//", "/app.js", "/dialogs.js", "/style.css", "/icon.png"):
             self.assertEqual(self.get(path)[0], 200, path)
         for path in ("/../db.py", "/%2e%2e/db.py", "/gibt-es-nicht"):
             self.assertEqual(self.get(path)[0], 404, path)
