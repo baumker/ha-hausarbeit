@@ -21,6 +21,7 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 ### Aufgaben
 
 - **Mit einem Tipp abhaken** und bei Bedarf gleich wieder rückgängig machen.
+- **Feuerwerk und Vibration:** Beim Abhaken gibt es ein kleines Pixel-Feuerwerk, und das Handy vibriert mit.
 - **Turnus nach Wunsch:** jede Woche an festen Wochentagen, jeden Monat oder jedes Jahr an einem festen Tag oder alle X Tage.
 - **Auf einen Blick:** Die Liste zeigt zuerst, was jetzt dran ist. Ein Balken zeigt, wie frisch eine Aufgabe erledigt ist.
 - **Räume aus Home Assistant:** Ihr ordnet Aufgaben einem oder mehreren Räumen oder eigenen Bereichen zu und filtert danach.
