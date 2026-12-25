@@ -1,5 +1,7 @@
 # Hausarbeit
 
+<img src="hausarbeit/logo.png" width="230" alt="Logo: Pixelfrosch als Haus mit rotem Dach und weißem Haken">
+
 Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ihr hakt ab, was erledigt ist, bekommt fällige Aufgaben aufs Handy und steigt mit Punkten jeden Monat von der Staubquappe zur Haushaltslegende auf.
 
 <p>
@@ -18,7 +20,7 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 ### Aufgaben
 
 - **Mit einem Tipp abhaken** und bei Bedarf gleich wieder rückgängig machen.
-- **Turnus nach Wunsch:** jede Woche an festen Wochentagen, jedes Jahr an einem festen Tag oder alle X Tage.
+- **Turnus nach Wunsch:** jede Woche an festen Wochentagen, jeden Monat oder jedes Jahr an einem festen Tag oder alle X Tage.
 - **Auf einen Blick:** Die Liste zeigt zuerst, was jetzt dran ist. Ein Balken zeigt, wie frisch eine Aufgabe erledigt ist.
 - **Räume aus Home Assistant:** Ihr ordnet Aufgaben einem oder mehreren Räumen oder eigenen Bereichen zu und filtert danach.
 - **Saison:** Aufgaben wie Rasen mähen oder Schnee räumen gibt es nur in ihren Monaten.
@@ -36,21 +38,21 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 ### Punkte und Level
 
 - **Eine Minute Aufwand gibt einen Punkt.** Wer etwas zusammen macht, teilt sich die Punkte. Minuspunkte gibt es nicht.
-- **Zwei Ranglisten:** eine für den Monat und eine für das Jahr, jeweils mit Pokal für den ersten Platz. Danach geht es wieder bei null los.
+- **Zwei Ranglisten:** eine für den Monat und eine für das Jahr, jeweils mit Pokal für den ersten Platz. Danach geht es wieder bei null los. Das Jahr lässt sich Monat für Monat ansehen, auch frühere Jahre.
 - **Zwanzig Figuren** schaltet ihr nach und nach frei, zehn im Monat und zehn im Jahr. Ihr könnt sie auch durch eigene Bilder ersetzen.
 
 **Im Monat**
 
 <table>
-<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/1.png" width="96" alt=""><br><b>Staubquappe</b><br>ab 0 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/2.png" width="96" alt=""><br><b>Krümeljäger</b><br>ab 30 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/3.png" width="96" alt=""><br><b>Lappenlehrling</b><br>ab 100 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/4.png" width="96" alt=""><br><b>Besenknappe</b><br>ab 210 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/5.png" width="96" alt=""><br><b>Wäscheritter</b><br>ab 360 Punkten</td></tr>
-<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/6.png" width="96" alt=""><br><b>Schrubbmagier</b><br>ab 550 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/7.png" width="96" alt=""><br><b>Müllbezwinger</b><br>ab 780 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/8.png" width="96" alt=""><br><b>Küchenkommandant</b><br>ab 1.050 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/9.png" width="96" alt=""><br><b>Putzpaladin</b><br>ab 1.360 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/10.png" width="96" alt=""><br><b>Haushaltslegende</b><br>ab 1.710 Punkten</td></tr>
+<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/1.png" width="96" alt=""><br><b>Staubquappe</b><br>ab 0 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/2.png" width="96" alt=""><br><b>Krümeljäger</b><br>ab 15 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/3.png" width="96" alt=""><br><b>Lappenlehrling</b><br>ab 50 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/4.png" width="96" alt=""><br><b>Besenknappe</b><br>ab 105 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/5.png" width="96" alt=""><br><b>Wäscheritter</b><br>ab 180 Punkten</td></tr>
+<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/6.png" width="96" alt=""><br><b>Schrubbmagier</b><br>ab 275 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/7.png" width="96" alt=""><br><b>Müllbezwinger</b><br>ab 390 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/8.png" width="96" alt=""><br><b>Küchenkommandant</b><br>ab 525 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/9.png" width="96" alt=""><br><b>Putzpaladin</b><br>ab 680 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/10.png" width="96" alt=""><br><b>Haushaltslegende</b><br>ab 855 Punkten</td></tr>
 </table>
 
 **Im Jahr**
 
 <table>
-<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/12.png" width="96" alt=""><br><b>Sternenlaich</b><br>ab 0 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/13.png" width="96" alt=""><br><b>Krümelkadett</b><br>ab 300 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/14.png" width="96" alt=""><br><b>Mondwischer</b><br>ab 1.000 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/15.png" width="96" alt=""><br><b>Raketenputzer</b><br>ab 2.100 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/16.png" width="96" alt=""><br><b>Saugonaut</b><br>ab 3.600 Punkten</td></tr>
-<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/17.png" width="96" alt=""><br><b>Kometenkehrer</b><br>ab 5.500 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/18.png" width="96" alt=""><br><b>Planetenpfleger</b><br>ab 7.800 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/19.png" width="96" alt=""><br><b>Galaxiengärtner</b><br>ab 10.500 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/20.png" width="96" alt=""><br><b>Sternenadmiral</b><br>ab 13.600 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/21.png" width="96" alt=""><br><b>Kosmoskaiser</b><br>ab 17.100 Punkten</td></tr>
+<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/12.png" width="96" alt=""><br><b>Sternenlaich</b><br>ab 0 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/13.png" width="96" alt=""><br><b>Krümelkadett</b><br>ab 150 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/14.png" width="96" alt=""><br><b>Mondwischer</b><br>ab 500 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/15.png" width="96" alt=""><br><b>Raketenputzer</b><br>ab 1.050 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/16.png" width="96" alt=""><br><b>Saugonaut</b><br>ab 1.800 Punkten</td></tr>
+<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/17.png" width="96" alt=""><br><b>Kometenkehrer</b><br>ab 2.750 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/18.png" width="96" alt=""><br><b>Planetenpfleger</b><br>ab 3.900 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/19.png" width="96" alt=""><br><b>Galaxiengärtner</b><br>ab 5.250 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/20.png" width="96" alt=""><br><b>Sternenadmiral</b><br>ab 6.800 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/21.png" width="96" alt=""><br><b>Kosmoskaiser</b><br>ab 8.550 Punkten</td></tr>
 </table>
 
 ### Auswertung

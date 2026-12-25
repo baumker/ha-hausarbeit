@@ -120,6 +120,64 @@ function pastPeriods(stats, board, open, remember) {
   );
 }
 
+// Ein Jahr Monat für Monat. Ein Tipp auf einen Monat zeigt den Stand und die Figur von damals.
+function yearHistory(stats, choice, choose) {
+  const thisMonth = stats.today.slice(0, 7);
+  const years = [...new Set([...stats.history.map(({ month }) => month.slice(0, 4)), thisMonth.slice(0, 4)])].sort();
+  const year = choice.month?.slice(0, 4) ?? years.at(-1);
+  const months = Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, "0")}`);
+  const entries = new Map(stats.history.map((entry) => [entry.month, entry]));
+  const known = months.filter((month) => entries.has(month));
+  const selected = choice.month ?? thisMonth;
+  const top = Math.max(1, ...known.flatMap((month) => Object.values(entries.get(month).points)));
+  // Nach einem Monat ohne Einträge gilt der Stand vom letzten davor.
+  const total = entries.get(known.findLast((month) => month <= selected))?.total ?? {};
+  const points = entries.get(selected)?.points ?? {};
+  const { stages } = stats.boards.year;
+  const stageAt = (value) => stages.findLast((stage) => value >= stage.points);
+  const list = [...stats.persons].sort((a, b) => (total[b.id] ?? 0) - (total[a.id] ?? 0));
+  const step = (offset, label, sign) => {
+    const target = years[years.indexOf(year) + offset];
+    const month = target && (target === years.at(-1) ? thisMonth : `${target}-12`);
+    return h("button", { type: "button", id: `year${offset}`, ariaLabel: label, disabled: !target, onclick: () => choose({ month }) }, sign);
+  };
+  return [
+    h(
+      "div",
+      { className: "year-head" },
+      h("h2", {}, `${year} Monat für Monat`),
+      years.length > 1 && [step(-1, "Vorheriges Jahr", "‹"), step(1, "Nächstes Jahr", "›")],
+    ),
+    h("div", { className: "year" }, months.map((month) => {
+      const values = entries.get(month)?.points ?? {};
+      const name = longMonth.format(new Date(month));
+      const text = stats.persons.map((person) => `${person.name} ${number.format(values[person.id] ?? 0)}`).join(", ");
+      return h(
+        "button",
+        { type: "button", id: `month-${month}`, disabled: month > thisMonth, ariaLabel: `${name}: ${text}`, "aria-pressed": String(month === selected), onclick: () => choose({ month }) },
+        h("span", { className: "bars" }, stats.persons.map((person) =>
+          h("i", { className: `c${person.color}`, style: `height:${(100 * (values[person.id] ?? 0)) / top}%` }))),
+        h("span", { className: "short" }, name.slice(0, 1)),
+      );
+    })),
+    h("ul", { ariaLive: "polite" }, list.map((person) => {
+      const stage = stageAt(total[person.id] ?? 0);
+      return h(
+        "li",
+        { className: "task rank" },
+        figure(stats, stage.slot, stage.title),
+        h(
+          "span",
+          { className: "text" },
+          h("strong", { className: `person c${person.color}` }, person.name),
+          h("span", { className: "meta" }, `${number.format(points[person.id] ?? 0)} Punkte im ${longMonth.format(new Date(selected))}`),
+        ),
+        h("span", { className: "points" }, number.format(total[person.id] ?? 0), h("small", {}, selected === thisMonth ? "Stand heute" : `Stand Ende ${shortMonth.format(new Date(selected))}`)),
+      );
+    })),
+  ];
+}
+
 // Wie sich die Arbeit in dieser Woche oder diesem Monat verteilt, gemessen in Minuten.
 function shares(stats, period, choose) {
   const today = new Date(stats.today);
@@ -230,6 +288,7 @@ export function renderLevel(stats, myId, choice, actions) {
     h("div", { className: "board" }, boardSwitch(stats, choice.board, actions.choose)),
     hero(stats, me, choice.board),
     ranking(stats, choice, actions),
+    choice.board === "year" && yearHistory(stats, choice, actions.choose),
     shares(stats, choice.period, actions.choose),
     heatmap(stats, choice.who, actions.choose),
     weekdays(stats),

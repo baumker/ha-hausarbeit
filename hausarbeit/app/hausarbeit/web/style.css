@@ -190,9 +190,9 @@ fieldset .link { justify-self: start; padding: 0; }
 .days label { position: relative; display: grid; place-items: center; min-height: 2.75rem; border: 1px solid var(--muted); border-radius: 0.375rem; background: var(--bg); }
 .days input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .days label:has(:checked) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.modes { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.25rem; }
-.modes label { position: relative; display: grid; place-items: center; flex: 1 0 auto; min-height: 2.75rem; padding: 0 0.5rem; border: 1px solid var(--muted); border-radius: 0.375rem; background: var(--bg); text-align: center; }
-.modes label:has([value="old"]) { flex-basis: 100%; }
+.modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; margin-top: 0.25rem; }
+.modes label { position: relative; display: grid; place-items: center; min-height: 2.75rem; padding: 0 0.5rem; border: 1px solid var(--muted); border-radius: 0.375rem; background: var(--bg); text-align: center; }
+.modes label:has([value="old"]) { grid-column: 1 / -1; }
 .modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .modes label:has(:checked) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; align-items: end; }
@@ -241,6 +241,18 @@ input[type="file"] { padding: 0.5rem 0.75rem; }
 .past { margin-top: 0.75rem; }
 .past summary { min-height: 2.75rem; align-content: center; cursor: pointer; }
 .past .figure { width: 2.5rem; font-size: 1.125rem; }
+.year-head { display: flex; align-items: center; gap: 0.5rem; }
+.year-head h2 { flex: 1; }
+.year-head button { width: 2.75rem; padding: 0; font-size: 1.25rem; }
+.year { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin-bottom: 0.75rem; }
+.year button { display: block; padding: 0.375rem 0.125rem; border: 0; background: none; font-size: 0.875rem; }
+.year [aria-pressed="true"] { background: var(--card); outline: 2px solid var(--accent); font-weight: 700; }
+.bars { display: flex; align-items: end; justify-content: center; gap: 1px; height: 7rem; margin-bottom: 0.25rem; border-bottom: 1px solid var(--line); }
+.bars i { flex: 1; max-width: 1rem; background: var(--person); }
+.short { color: var(--muted); }
+.year button:disabled { opacity: 0.45; }
+.rank .points small { display: block; color: var(--muted); font-weight: 400; text-align: right; }
+.rank .points { text-align: right; }
 .share { display: flex; gap: 2px; height: 1.5rem; margin-bottom: 0.75rem; }
 .share i { min-width: 2px; background: var(--person); }
 .share-list { display: grid; gap: 0.25rem; }

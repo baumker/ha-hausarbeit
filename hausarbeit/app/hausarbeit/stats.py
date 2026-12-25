@@ -24,7 +24,7 @@ class Board(NamedTuple):
 BOARDS = {
     "month": Board(
         7,
-        10,
+        5,
         1,
         (
             "Staubquappe",
@@ -41,7 +41,7 @@ BOARDS = {
     ),
     "year": Board(
         4,
-        100,
+        50,
         12,
         (
             "Sternenlaich",
@@ -91,6 +91,7 @@ def overview(con) -> dict:
         "weeks": WEEKS,
         "since": min(days, default=None),
         "boards": boards,
+        "history": _history(periods["month"]),
         "persons": [{**person, "ranks": ranks[person["id"]], **_before_011(ranks[person["id"]])} for person in persons],
         "days": {day: _rounded(minutes) for day, minutes in days.items()},
         "images": images.versions(con),
@@ -124,12 +125,29 @@ def _board(board: Board, periods: dict, today: str) -> dict:
     current = today[: board.length]
     return {
         "stages": [
-            {"title": title, "level": 1 + number * LEVELS_PER_STAGE, "slot": board.first_slot + number}
+            {
+                "title": title,
+                "level": 1 + number * LEVELS_PER_STAGE,
+                "points": _start(1 + number * LEVELS_PER_STAGE, board),
+                "slot": board.first_slot + number,
+            }
             for number, title in enumerate(board.stages)
         ],
         "cup": board.first_slot + len(board.stages),
         "past": [_past(name, points) for name, points in sorted(periods.items(), reverse=True) if name < current],
     }
+
+
+def _history(months: dict) -> list[dict]:
+    """Je Monat die Punkte und der Stand im Jahr. Monate ohne Einträge fehlen."""
+    history = []
+    totals = defaultdict(lambda: defaultdict(float))
+    for month, points in sorted(months.items()):
+        total = totals[month[:4]]
+        for person, value in points.items():
+            total[person] += value
+        history.append({"month": month, "points": _rounded(points), "total": _rounded(total)})
+    return history
 
 
 def _rank(board: Board, periods: dict, today: str, past: list[dict], person: int) -> dict:

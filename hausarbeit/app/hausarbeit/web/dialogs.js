@@ -167,17 +167,18 @@ function nextInYear(month, day) {
 
 function modeOf({ rhythm, weekdays, month_day: monthDay }) {
   if (weekdays.length) return rhythm === 1 ? "week" : "old";
-  if (monthDay) return rhythm === 12 ? "year" : "old";
+  if (monthDay) return { 1: "month", 12: "year" }[rhythm] ?? "old";
   return rhythm === null ? "old" : "days";
 }
 
-// onMode erfährt, welche der drei Arten gewählt ist.
+// onMode erfährt, welche Art gewählt ist.
 function rhythmFields(task, onMode) {
   const before = task ? modeOf(task) : "week";
   const modes = [
     // Frühere Versionen konnten mehr. Solche Aufgaben bleiben so, bis jemand etwas anderes wählt.
     before === "old" && ["old", `Wie bisher: ${format.rhythm(task)}`],
     ["week", "Jede Woche"],
+    ["month", "Jeden Monat"],
     ["year", "Jedes Jahr"],
     ["days", "Alle X Tage"],
   ].filter(Boolean);
@@ -193,6 +194,13 @@ function rhythmFields(task, onMode) {
     h("legend", {}, "An welchen Tagen?"),
     h("div", { className: "days" }, boxes.map((box, index) => h("label", {}, box, h("span", {}, format.WEEKDAYS[index].slice(0, 2))))),
   );
+
+  const monthDay = h(
+    "select",
+    {},
+    Array.from({ length: 31 }, (_, index) => option(index + 1, index === 30 ? "Am letzten Tag" : `Am ${index + 1}.`, before === "month" ? task.month_day : now.getDate())),
+  );
+  const monthly = field("An welchem Tag?", monthDay);
 
   const yearly = before === "year";
   const month = h(
@@ -231,6 +239,7 @@ function rhythmFields(task, onMode) {
 
   const update = () => {
     week.hidden = mode() !== "week";
+    monthly.hidden = mode() !== "month";
     year.hidden = mode() !== "year";
     days.hidden = daysHint.hidden = mode() !== "days";
     // Versteckte Felder dürfen das Speichern nicht blockieren.
@@ -245,6 +254,7 @@ function rhythmFields(task, onMode) {
     elements: [
       h("fieldset", {}, h("legend", {}, "Wie oft?"), h("div", { className: "modes" }, radios.map((radio, index) => h("label", {}, radio, h("span", {}, modes[index][1]))))),
       week,
+      monthly,
       year,
       days,
       daysHint,
@@ -258,6 +268,7 @@ function rhythmFields(task, onMode) {
         if (!weekdays.length) throw new Error("Bitte mindestens einen Wochentag auswählen");
         return { rhythm: 1, weekdays, month_day: null };
       }
+      if (mode() === "month") return { rhythm: 1, weekdays: [], month_day: Number(monthDay.value) };
       if (mode() === "year") {
         return { rhythm: 12, weekdays: [], month_day: Number(day.value), starts: nextInYear(Number(month.value), Number(day.value)) };
       }

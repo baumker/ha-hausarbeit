@@ -91,15 +91,15 @@ class StatsTest(DataTest):
         self.assertEqual([self.ranks(p, "points") for p in (KIM, ALEX)], [(0, 0), (0, 40)])
         self.assertEqual((self.ranks(KIM, "cups"), self.ranks(ALEX, "cups")), ((1, 1), (1, 0)))
         # Die Figuren aus dem alten Jahr bleiben freigeschaltet.
-        self.assertEqual((self.ranks(KIM, "stage"), self.ranks(KIM, "best_stage")), ((0, 0), (3, 1)))
+        self.assertEqual((self.ranks(KIM, "stage"), self.ranks(KIM, "best_stage")), ((0, 0), (5, 1)))
 
     def test_open_dashboards_survive_the_update(self):
         """Karten von vor 0.11.0 lesen diese Felder, bis jemand Home Assistant neu lädt."""
         self.done("2026-02-10", [KIM])
         self.done("2026-03-10", [KIM])
         result, kim = self.overview(), self.persons()[KIM]
-        self.assertEqual((kim["month"], kim["points"], kim["level"], kim["stage"], kim["cups"]), (40, 80, 1, 0, 1))
-        self.assertEqual((kim["level_start"], kim["level_end"]), (0, 100))
+        self.assertEqual((kim["month"], kim["points"], kim["level"], kim["stage"], kim["cups"]), (40, 80, 2, 0, 1))
+        self.assertEqual((kim["level_start"], kim["level_end"]), (50, 150))
         self.assertEqual(result["months"][0]["month"], "2026-02")
         self.assertEqual(result["stages"][0]["title"], "Staubquappe")
 
@@ -110,13 +110,28 @@ class StatsTest(DataTest):
         self.assertEqual(self.overview()["boards"]["year"]["past"][0]["points"], {KIM: 80})
 
     def test_levels(self):
-        for points, level, stage in ((0, 1, 0), (99, 1, 0), (100, 2, 0), (299, 2, 0), (300, 3, 1), (17100, 19, 9)):
+        for points, level, stage in ((0, 1, 0), (49, 1, 0), (50, 2, 0), (149, 2, 0), (150, 3, 1), (8550, 19, 9)):
             # Im Monat kostet alles ein Zehntel.
             for board, value in ((stats.BOARDS["year"], points), (stats.BOARDS["month"], points // 10)):
                 result = stats.level(value, board)
                 self.assertEqual((result["level"], result["stage"]), (level, stage), value)
                 self.assertTrue(result["level_start"] <= value < result["level_end"])
         self.assertEqual(stats.level(10**6, stats.BOARDS["year"])["stage"], 9)
+        starts = [stage["points"] for stage in self.overview()["boards"]["month"]["stages"]]
+        self.assertEqual(starts, [0, 15, 50, 105, 180, 275, 390, 525, 680, 855])
+
+    def test_history_adds_up_within_a_year(self):
+        for day in ("2025-12-31", "2026-01-05", "2026-03-10"):
+            self.done(day, [KIM])
+        self.done("2026-03-10", [KIM, ALEX])
+        self.assertEqual(
+            [(entry["month"], entry["points"], entry["total"]) for entry in self.overview()["history"]],
+            [
+                ("2025-12", {KIM: 40}, {KIM: 40}),
+                ("2026-01", {KIM: 40}, {KIM: 40}),
+                ("2026-03", {KIM: 60, ALEX: 20}, {KIM: 100, ALEX: 20}),
+            ],
+        )
 
 
 class ImageTest(DataTest):

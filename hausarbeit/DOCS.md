@@ -18,17 +18,18 @@ Bei jeder Aufgabe wählst du unter „Wie oft?“, wann sie dran ist:
 | Auswahl | Du wählst | Fällig |
 |---|---|---|
 | Jede Woche | einen oder mehrere Wochentage | jede Woche an diesen Tagen |
+| Jeden Monat | einen Tag oder den letzten | jeden Monat an diesem Tag |
 | Jedes Jahr | Tag und Monat | jedes Jahr an diesem Tag |
 | Alle X Tage | die Anzahl der Tage und den ersten Tag | zuerst am gewählten Tag, danach so viele Tage nach dem letzten Abhaken |
 
-Für „Jede Woche“ und „Jedes Jahr“ gilt:
+Für „Jede Woche“, „Jeden Monat“ und „Jedes Jahr“ gilt:
 
 - **Nicht geschafft:** Die Aufgabe bleibt fällig, bis jemand sie abhakt. Einmal abhaken holt alles Verpasste nach.
 - **Zu spät abgehakt:** Der nächste Termin bleibt, wo er ist.
 - **Früher abgehakt:** Das gilt schon für den nächsten Termin, wenn er näher liegt als der letzte. Machst du die Montagsaufgabe am Samstag, ist sie am Montag nicht noch einmal dran.
-- **29. Februar:** In den anderen Jahren gilt der 28.
+- **Kurze Monate:** Gibt es den gewählten Tag nicht, gilt der letzte Tag des Monats.
 
-Aufgaben aus früheren Versionen können einen Turnus haben, der nicht mehr zur Auswahl steht, etwa „Jeden Monat am 1.“ oder „Alle 2 Wochen am Dienstag“. Auch „Schnee räumen“ aus dem Startset ist nur bei Bedarf dran. Solche Aufgaben laufen unverändert weiter. Beim Bearbeiten steht ihr Turnus als „Wie bisher“ da, bis du etwas anderes wählst.
+Aufgaben aus früheren Versionen können einen Turnus haben, der nicht mehr zur Auswahl steht, etwa „Alle 2 Wochen am Dienstag“ oder „Alle 3 Monate am 1.“. Auch „Schnee räumen“ aus dem Startset ist nur bei Bedarf dran. Solche Aufgaben laufen unverändert weiter. Beim Bearbeiten steht ihr Turnus als „Wie bisher“ da, bis du etwas anderes wählst.
 
 ## Startset
 
@@ -62,8 +63,9 @@ Unter ⚙ stellst du die Uhrzeit ein und wählst für jede Person ihr Handy. Zur
 
 - **Punkte:** Eine Minute Aufwand gibt einen Punkt. Es zählt der Aufwand, der bei der Aufgabe steht, nicht die eingetragene Dauer. Wer etwas zusammen macht, teilt sich die Punkte.
 - **Monat und Jahr:** Beide zählen dieselben Punkte, haben aber eigene Level, Figuren und Pokale. Oben schaltest du zwischen ihnen um. Der Monat startet an jedem Ersten neu, das Jahr am 1. Januar.
-- **Stufen:** Jedes Level kostet im Monat 10 Punkte mehr als das vorige, im Jahr 100. Alle zwei Level gibt es eine neue Figur. Einmal freigeschaltete Figuren bleiben in deiner Sammlung.
+- **Stufen:** Jedes Level kostet im Monat 5 Punkte mehr als das vorige, im Jahr 50. Die höchste Figur gibt es im Monat ab 855 Punkten, im Jahr ab 8.550. Alle zwei Level gibt es eine neue Figur. Einmal freigeschaltete Figuren bleiben in deiner Sammlung.
 - **Rangliste:** Wer am Ende des Monats oder Jahres vorne liegt, bekommt einen Pokal, bei Gleichstand alle Ersten. Frühere Monate und Jahre stehen unter der Liste.
+- **Verlauf:** In der Jahresansicht siehst du die Punkte Monat für Monat. Tippst du auf einen Monat, erscheint der Stand von damals mit der passenden Figur.
 - **Aktivität und Wochentage:** Sie zeigen die eingetragenen Minuten der letzten 26 Wochen.
 
 Die Figuren und Pokale sind schon dabei. Unter „Eigene Bilder“ kannst du die Bilder für den gewählten Zeitraum durch andere ersetzen und auch wieder zurückwechseln. Wählst du mehrere auf einmal, bestimmt die Nummer im Dateinamen den Platz, etwa `04.png`, und `pokal.png` ist der Pokal. Größere Bilder verkleinert die App auf 256 × 256 Pixel. Die Bilder bleiben auf deinem Home Assistant.
