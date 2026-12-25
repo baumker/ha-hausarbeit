@@ -55,6 +55,41 @@ class DatabaseTest(unittest.TestCase):
             self.assertEqual((task["rhythm"], task["cycle"], task["weekdays"], task["starts"]), (14, 14, [], None))
             self.assertEqual(task["due_in"] + task["done_days_ago"], 14)
 
+    def test_tasks_from_0_9_stay_the_same(self):
+        fixed = ("2026-01-05", "2026-01-02")
+        old = [
+            ("Wochen", 2, 5, None, None, None, *fixed),
+            ("Monat", 1, None, 31, None, None, *fixed),
+            ("Quartal", 3, None, 1, None, None, *fixed),
+            ("Jahr", 12, None, 15, None, None, *fixed),
+            ("Tage", 30, None, None, 4, 10, "2026-01-20", None),
+            ("Neu", 7, None, None, None, None, None, None),
+            ("Bedarf", None, None, None, 12, 3, None, None),
+        ]
+        with Database(self.path, MIGRATIONS[:7]).write() as con:
+            con.executemany(
+                "INSERT INTO tasks (title, symbol, effort, rhythm, weekdays, month_day, season_start, season_end,"
+                f" first_due, fixed_since, added_at) VALUES (?, '', 5, ?, ?, ?, ?, ?, ?, ?, '{NOW}')",
+                old,
+            )
+            con.execute(
+                "INSERT INTO entries (task, finished_at, duration, points, comment) VALUES (5, ?, 5, 5, '')", (NOW,)
+            )
+            before = [dict(row) for row in con.execute("SELECT * FROM tasks")]
+        with Database(self.path).write() as con:
+            self.assertEqual(
+                [dict(row) for row in con.execute("SELECT * FROM tasks")],
+                [{**row, "planned_at": None} for row in before],
+            )
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM entries").fetchone()[0], 1)
+            shown = tasks.list_tasks(con)
+            # Ein neuer Name darf keinen Termin verschieben, auch wenn der Turnus nicht mehr zur Auswahl steht.
+            for task in shown:
+                keys = ("title", "effort", "rhythm", "weekdays", "month_day", "season")
+                data = {key: task[key] for key in keys}
+                tasks.update(con, task["id"], {**data, "season": data["season"] and list(data["season"])})
+            self.assertEqual(tasks.list_tasks(con), shown)
+
     def test_failed_update_changes_nothing(self):
         Database(self.path)
         old = self.version()

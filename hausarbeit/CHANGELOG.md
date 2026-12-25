@@ -5,6 +5,15 @@
 - Beim Abhaken gibt es ein kleines Pixel-Feuerwerk, und das Handy vibriert mit. Wer Animationen am Gerät abgeschaltet hat, spürt nur die Vibration.
 - Die Aufgabe bleibt nach dem Abhaken kurz durchgestrichen stehen. Die Liste ordnet sich erst neu, wenn du mit dem Abhaken fertig bist.
 
+## 0.10.0
+
+- „Wie oft?“ ist einfacher: jede Woche an gewählten Wochentagen, jeden Monat oder jedes Jahr an einem Tag oder alle X Tage. Bei „alle X Tage“ wählst du jetzt auch den ersten Tag.
+- Bestehende Aufgaben behalten ihren Turnus, ihre Termine und ihren Verlauf. Was es nicht mehr zur Auswahl gibt, etwa „alle 2 Wochen am Dienstag“, läuft unverändert weiter und steht beim Bearbeiten als „Wie bisher“ da.
+
+## 0.9.1
+
+- Eigenes Symbol und Logo, im App Store und oben in der App.
+
 ## 0.9.0
 
 - Turnus mit festen Tagen: einer oder mehrere Wochentage oder ein Tag im Monat, auf Wunsch nur alle paar Wochen oder Monate. Bestehende Aufgaben behalten ihren Turnus.

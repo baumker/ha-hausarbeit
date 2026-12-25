@@ -156,7 +156,7 @@ class TransferTest(DataTest):
         for person in old["tables"]["persons"]:
             del person["phone"], person["reminded_on"]
         del old["tables"]["places"]
-        for column in ("season_start", "season_end", "first_due", "weekdays", "month_day", "fixed_since"):
+        for column in ("season_start", "season_end", "first_due", "weekdays", "month_day", "fixed_since", "planned_at"):
             del old["tables"]["tasks"][0][column]
         old["tables"]["tasks"][0]["category"] = "Bad"
         self.load(old)
@@ -190,6 +190,8 @@ class TransferTest(DataTest):
             broken(lambda d: rows(d, "tasks").update(season_start=4)),
             broken(lambda d: rows(d, "tasks").update(season_start=4, season_end=13)),
             broken(lambda d: rows(d, "tasks").update(first_due="bald")),
+            broken(lambda d: rows(d, "tasks").update(planned_at="2026-03-09T12:00:00+00:00")),
+            broken(lambda d: rows(d, "tasks").update(planned_at="bald", first_due="2026-03-09")),
             broken(lambda d: rows(d, "tasks").update(weekdays=1)),
             broken(lambda d: rows(d, "tasks").update(weekdays=128, first_due="2026-03-09", fixed_since="2026-03-09")),
             broken(lambda d: rows(d, "tasks").update(month_day=1, first_due="2026-04-01", fixed_since="bald")),

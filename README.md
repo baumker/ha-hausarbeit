@@ -1,5 +1,7 @@
 # Hausarbeit
 
+<img src="hausarbeit/logo.png" width="230" alt="Logo: Pixelfrosch als Haus mit rotem Dach und weißem Haken">
+
 Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ihr hakt ab, was erledigt ist, bekommt fällige Aufgaben aufs Handy und steigt mit Punkten von der Staubquappe zur Haushaltslegende auf.
 
 <p>
@@ -18,7 +20,7 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 ### Aufgaben
 
 - **Mit einem Tipp abhaken** und bei Bedarf gleich wieder rückgängig machen.
-- **Turnus nach Wunsch:** an festen Wochentagen, an einem festen Tag im Monat, einige Tage nach dem letzten Mal oder nur bei Bedarf. Auch alle paar Wochen oder Monate.
+- **Turnus nach Wunsch:** jede Woche an festen Wochentagen, jeden Monat oder jedes Jahr an einem festen Tag oder alle X Tage.
 - **Auf einen Blick:** Die Liste zeigt zuerst, was jetzt dran ist. Ein Balken zeigt, wie frisch eine Aufgabe erledigt ist.
 - **Räume aus Home Assistant:** Ihr ordnet Aufgaben einem oder mehreren Räumen oder eigenen Bereichen zu und filtert danach.
 - **Saison:** Aufgaben wie Rasen mähen oder Schnee räumen gibt es nur in ihren Monaten.

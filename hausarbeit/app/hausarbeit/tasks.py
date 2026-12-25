@@ -101,14 +101,17 @@ def list_due(con) -> list[dict]:
 def create(con, data: dict, first_due: date | None = None) -> int:
     task = _check(data)
     places = _check_places(data)
-    dates = {"first_due": first_due and first_due.isoformat(), "fixed_since": None}
+    starts = _check_starts(data)
+    dates = {"first_due": first_due and first_due.isoformat(), "fixed_since": None, "planned_at": None}
     if _is_fixed(task):
-        dates = _first_dates(task, _check_starts(data))
+        dates = _first_dates(task, starts)
+    elif starts and task["rhythm"]:
+        dates = _planned(starts)
     task_id = con.execute(
         "INSERT INTO tasks (title, symbol, effort, rhythm, weekdays, month_day, season_start, season_end,"
-        " first_due, fixed_since, added_at)"
+        " first_due, fixed_since, planned_at, added_at)"
         " VALUES (:title, :symbol, :effort, :rhythm, :weekdays, :month_day, :season_start, :season_end,"
-        " :first_due, :fixed_since, :added_at)",
+        " :first_due, :fixed_since, :planned_at, :added_at)",
         {**task, **dates, "added_at": clock.to_text(clock.now())},
     ).lastrowid
     _set_places(con, task_id, dict.fromkeys(places))
@@ -122,7 +125,7 @@ def update(con, task_id: int, data: dict):
     con.execute(
         "UPDATE tasks SET title = :title, symbol = :symbol, effort = :effort, rhythm = :rhythm,"
         " weekdays = :weekdays, month_day = :month_day, season_start = :season_start, season_end = :season_end,"
-        " first_due = :first_due, fixed_since = :fixed_since WHERE id = :id",
+        " first_due = :first_due, fixed_since = :fixed_since, planned_at = :planned_at WHERE id = :id",
         {**task, **_changed_dates(old, task, _check_starts(data)), "id": task_id},
     )
     areas = {row["name"]: row["area"] for row in con.execute("SELECT * FROM places WHERE task = ?", (task_id,))}
@@ -143,19 +146,33 @@ def _first_dates(task, starts: date | None) -> dict:
     today = clock.local_day(clock.now())
     start = max(starts or today, today)
     first_due = _schedule(task, start).after(start - DAY)
+    _check_season(task, first_due)
+    return {"first_due": first_due.isoformat(), "fixed_since": today.isoformat(), "planned_at": None}
+
+
+def _check_season(task, first_due: date):
     season = (task["season_start"], task["season_end"]) if task["season_start"] else None
     if not _next_in_season(_schedule(task, first_due), season, first_due - DAY):
         raise Rejected("In dieser Saison liegt kein Termin")
-    return {"first_due": first_due.isoformat(), "fixed_since": today.isoformat()}
+
+
+def _planned(starts: date) -> dict:
+    """Bei „alle X Tage“ gilt der gewählte Tag, bis die Aufgabe das nächste Mal abgehakt wird."""
+    now = clock.now()
+    first_due = max(starts, clock.local_day(now))
+    return {"first_due": first_due.isoformat(), "fixed_since": None, "planned_at": clock.to_text(now)}
 
 
 def _changed_dates(old, task: dict, starts: date | None) -> dict:
-    kept = {"first_due": old["first_due"], "fixed_since": old["fixed_since"]}
+    kept = {key: old[key] for key in ("first_due", "fixed_since", "planned_at")}
     if not _is_fixed(task):
-        return {"first_due": None, "fixed_since": None} if _is_fixed(old) else kept
+        if starts and task["rhythm"]:
+            return _planned(starts)
+        return dict.fromkeys(kept) if _is_fixed(old) else kept
     same = all(old[key] == task[key] for key in ("rhythm", "weekdays", "month_day"))
     if same and starts is None:
-        starts = date.fromisoformat(old["first_due"])
+        _check_season(task, date.fromisoformat(old["first_due"]))
+        return kept
     dates = _first_dates(task, starts)
     if same:
         # Bleiben die Termine gleich, darf etwa ein neuer Name nichts Überfälliges verschieben.
@@ -210,7 +227,7 @@ def _as_dict(row, today: date, done: list[date]) -> dict:
     added = clock.local_day(datetime.fromisoformat(row["added_at"]))
     first_due = date.fromisoformat(row["first_due"]) if row["first_due"] else added
     fixed = _is_fixed(row)
-    if row["rhythm"] and not fixed:
+    if row["rhythm"] and not fixed and not row["planned_at"]:
         # Wird der Rhythmus später kürzer, rückt auch der erste Termin nach vorne.
         first_due = min(first_due, added + timedelta(days=row["rhythm"]))
     season = (row["season_start"], row["season_end"]) if row["season_start"] else None
@@ -222,7 +239,8 @@ def _as_dict(row, today: date, done: list[date]) -> dict:
         if due:
             cycle = max(1, (due - (last_done or schedule.until(due - DAY))).days)
     else:
-        due = due_date(row["rhythm"], last_done, first_due)
+        planned = row["planned_at"] and (not row["last_done"] or row["last_done"] <= row["planned_at"])
+        due = due_date(row["rhythm"], None if planned else last_done, first_due)
         if due:
             due = due_in_season(due, season, today)
     return {

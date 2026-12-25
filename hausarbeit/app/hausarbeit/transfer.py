@@ -83,6 +83,7 @@ def _check(con):
         ("persons", "joined_at"),
         ("tasks", "added_at"),
         ("tasks", "archived_at"),
+        ("tasks", "planned_at"),
         ("entries", "finished_at"),
         ("entries", "removed_at"),
     ):
@@ -102,6 +103,8 @@ def _check(con):
     for column in ("first_due", "fixed_since"):
         for (day,) in con.execute(f"SELECT {column} FROM tasks WHERE {column} IS NOT NULL"):
             date.fromisoformat(day)
+    if con.execute("SELECT 1 FROM tasks WHERE planned_at IS NOT NULL AND first_due IS NULL").fetchone():
+        raise ValueError("Geplanter Termin fehlt")
     fixed = "(weekdays IS NOT NULL OR month_day IS NOT NULL)"
     if con.execute(
         f"SELECT 1 FROM tasks WHERE {fixed} <> (fixed_since IS NOT NULL)"
