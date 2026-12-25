@@ -107,6 +107,9 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         status, entry = self.call("POST", "/api/entries", {"task": task["id"]})
         self.assertEqual(status, 200)
+        self.assertIn("quappe", [item["id"] for item in entry["earned"]])
+        own = {item["id"]: item["step"] for item in self.call("GET", "/api/stats")[1]["achievements"]}
+        self.assertEqual((own["quappe"], own["haken"]), (1, 0))
         self.assertEqual(self.call("GET", "/api/state")[1]["tasks"][0]["due_in"], 7)
         self.assertEqual(self.call("DELETE", f"/api/entries/{entry['id']}")[0], 200)
         self.assertEqual(self.call("GET", "/api/state")[1]["tasks"][0]["due_in"], 0)

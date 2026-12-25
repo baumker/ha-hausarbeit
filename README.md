@@ -2,11 +2,12 @@
 
 <img src="hausarbeit/logo.png" width="230" alt="Logo: Pixelfrosch als Haus mit rotem Dach und weißem Haken">
 
-Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ihr hakt ab, was erledigt ist, bekommt fällige Aufgaben aufs Handy und steigt mit Punkten von der Staubquappe zur Haushaltslegende auf.
+Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ihr hakt ab, was erledigt ist, bekommt fällige Aufgaben aufs Handy und steigt mit Punkten jeden Monat von der Staubquappe zur Haushaltslegende auf.
 
 <p>
 <img src="docs/aufgaben.png" width="205" alt="Aufgabenliste mit fälligen Aufgaben, Raumfilter und Haken zum Abhaken">
 <img src="docs/level.png" width="205" alt="Level mit Pixelfrosch, Fortschritt und Rangliste des Monats">
+<img src="docs/jahr.png" width="205" alt="Jahresansicht mit Punkten Monat für Monat und dem Stand im gewählten Monat">
 <img src="docs/auswertung.png" width="205" alt="Heatmap der letzten 26 Wochen und Minuten je Wochentag">
 <img src="docs/startset.png" width="205" alt="Startset, aus dem ihr Aufgaben auswählt">
 </p>
@@ -20,7 +21,8 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 ### Aufgaben
 
 - **Mit einem Tipp abhaken** und bei Bedarf gleich wieder rückgängig machen.
-- **Turnus nach Wunsch:** an festen Wochentagen, an einem festen Tag im Monat, einige Tage nach dem letzten Mal oder nur bei Bedarf. Auch alle paar Wochen oder Monate.
+- **Feuerwerk und Vibration:** Beim Abhaken gibt es ein kleines Pixel-Feuerwerk, und das Handy vibriert mit.
+- **Turnus nach Wunsch:** jede Woche an festen Wochentagen, jeden Monat oder jedes Jahr an einem festen Tag oder alle X Tage.
 - **Auf einen Blick:** Die Liste zeigt zuerst, was jetzt dran ist. Ein Balken zeigt, wie frisch eine Aufgabe erledigt ist.
 - **Räume aus Home Assistant:** Ihr ordnet Aufgaben einem oder mehreren Räumen oder eigenen Bereichen zu und filtert danach.
 - **Saison:** Aufgaben wie Rasen mähen oder Schnee räumen gibt es nur in ihren Monaten.
@@ -38,12 +40,22 @@ Eine App für Home Assistant, mit der sich ein Haushalt die Hausarbeit teilt. Ih
 ### Punkte und Level
 
 - **Eine Minute Aufwand gibt einen Punkt.** Wer etwas zusammen macht, teilt sich die Punkte. Minuspunkte gibt es nicht.
-- **Rangliste** für jeden Monat, mit Pokal für den ersten Platz, und eine ewige Liste mit allen Punkten.
-- **Zehn Figuren** schaltet ihr nach und nach frei. Ihr könnt sie auch durch eigene Bilder ersetzen.
+- **Zwei Ranglisten:** eine für den Monat und eine für das Jahr, jeweils mit Pokal für den ersten Platz. Danach geht es wieder bei null los. Das Jahr lässt sich Monat für Monat ansehen, auch frühere Jahre.
+- **Achievements** gibt es für Reihen, Fleiß und mehr. Einige sind geheim.
+- **Zwanzig Figuren** schaltet ihr nach und nach frei, zehn im Monat und zehn im Jahr. Ihr könnt sie auch durch eigene Bilder ersetzen.
+
+**Im Monat**
 
 <table>
-<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/1.png" width="96" alt=""><br><b>Staubquappe</b><br>ab 0 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/2.png" width="96" alt=""><br><b>Krümeljäger</b><br>ab 300 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/3.png" width="96" alt=""><br><b>Lappenlehrling</b><br>ab 1.000 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/4.png" width="96" alt=""><br><b>Besenknappe</b><br>ab 2.100 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/5.png" width="96" alt=""><br><b>Wäscheritter</b><br>ab 3.600 Punkten</td></tr>
-<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/6.png" width="96" alt=""><br><b>Schrubbmagier</b><br>ab 5.500 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/7.png" width="96" alt=""><br><b>Müllbezwinger</b><br>ab 7.800 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/8.png" width="96" alt=""><br><b>Küchenkommandant</b><br>ab 10.500 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/9.png" width="96" alt=""><br><b>Putzpaladin</b><br>ab 13.600 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/10.png" width="96" alt=""><br><b>Haushaltslegende</b><br>ab 17.100 Punkten</td></tr>
+<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/1.png" width="96" alt=""><br><b>Staubquappe</b><br>ab 0 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/2.png" width="96" alt=""><br><b>Krümeljäger</b><br>ab 15 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/3.png" width="96" alt=""><br><b>Lappenlehrling</b><br>ab 50 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/4.png" width="96" alt=""><br><b>Besenknappe</b><br>ab 105 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/5.png" width="96" alt=""><br><b>Wäscheritter</b><br>ab 180 Punkten</td></tr>
+<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/6.png" width="96" alt=""><br><b>Schrubbmagier</b><br>ab 275 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/7.png" width="96" alt=""><br><b>Müllbezwinger</b><br>ab 390 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/8.png" width="96" alt=""><br><b>Küchenkommandant</b><br>ab 525 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/9.png" width="96" alt=""><br><b>Putzpaladin</b><br>ab 680 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/10.png" width="96" alt=""><br><b>Haushaltslegende</b><br>ab 855 Punkten</td></tr>
+</table>
+
+**Im Jahr**
+
+<table>
+<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/12.png" width="96" alt=""><br><b>Sternenlaich</b><br>ab 0 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/13.png" width="96" alt=""><br><b>Krümelkadett</b><br>ab 150 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/14.png" width="96" alt=""><br><b>Mondwischer</b><br>ab 500 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/15.png" width="96" alt=""><br><b>Raketenputzer</b><br>ab 1.050 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/16.png" width="96" alt=""><br><b>Saugonaut</b><br>ab 1.800 Punkten</td></tr>
+<tr><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/17.png" width="96" alt=""><br><b>Kometenkehrer</b><br>ab 2.750 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/18.png" width="96" alt=""><br><b>Planetenpfleger</b><br>ab 3.900 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/19.png" width="96" alt=""><br><b>Galaxiengärtner</b><br>ab 5.250 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/20.png" width="96" alt=""><br><b>Sternenadmiral</b><br>ab 6.800 Punkten</td><td align="center"><img src="hausarbeit/app/hausarbeit/web/figures/21.png" width="96" alt=""><br><b>Kosmoskaiser</b><br>ab 8.550 Punkten</td></tr>
 </table>
 
 ### Auswertung
@@ -105,8 +117,9 @@ python3 -m unittest -v
 | `hausarbeit/app/hausarbeit/tasks.py` | Aufgaben, Räume, Fälligkeit |
 | `hausarbeit/app/hausarbeit/starter.py` | Startset |
 | `hausarbeit/app/hausarbeit/entries.py` | Abhaken und Verlauf |
+| `hausarbeit/app/hausarbeit/achievements.py` | Achievements |
 | `hausarbeit/app/hausarbeit/stats.py` | Punkte, Level, Ranglisten, Auswertung |
-| `hausarbeit/app/hausarbeit/images.py` | Bilder für Stufen und Pokal |
+| `hausarbeit/app/hausarbeit/images.py` | Bilder für Stufen und Pokale |
 | `hausarbeit/app/hausarbeit/transfer.py` | Export und Import |
 | `hausarbeit/app/hausarbeit/fields.py` | Prüfung aller Eingaben |
 | `hausarbeit/app/hausarbeit/clock.py` | Zeitpunkte und Kalendertage |

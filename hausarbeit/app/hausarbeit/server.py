@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, cards, clock, entries, images, settings, starter, stats, tasks, transfer
+from . import __version__, achievements, cards, clock, entries, images, settings, starter, stats, tasks, transfer
 from .background import Background
 from .config import Config
 from .db import Database
@@ -27,9 +27,11 @@ STATIC = {
     **{
         f"/{name}": (name, "text/javascript; charset=utf-8")
         for name in (
+            "achievements.js",
             "app.js",
             "api.js",
             "cards.js",
+            "celebrate.js",
             "dialogs.js",
             "dom.js",
             "format.js",
@@ -40,8 +42,9 @@ STATIC = {
         )
     },
     # Mitgelieferte Figuren, solange niemand eigene hochgeladen hat.
-    **{f"/figures/{slot}.png": (f"figures/{slot}.png", "image/png") for slot in range(1, images.CUP + 1)},
+    **{f"/figures/{slot}.png": (f"figures/{slot}.png", "image/png") for slot in images.SLOTS},
     "/icon.png": ("icon.png", "image/png"),
+    **{f"/badges/{name}.png": (f"badges/{name}.png", "image/png") for name in achievements.PICTURES},
     "/cards.css": ("cards.css", "text/css; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
@@ -113,7 +116,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/stats":
             me = self.person(query)
             with self.server.db.read() as con:
-                self.send_json({**stats.overview(con), "me": me["id"]})
+                result = stats.overview(con)
+                own = achievements.overview(con, me["id"], result["boards"]["month"]["past"])
+                self.send_json({**result, "me": me["id"], "achievements": own})
         elif match := re.fullmatch(r"/api/images/([0-9]{1,2})", path):
             with self.server.db.read() as con:
                 self.send_body(200, images.load(con, int(match[1])), "image/png")
@@ -154,7 +159,9 @@ class Handler(BaseHTTPRequestHandler):
                 case "POST /api/starter-set":
                     starter.add(con, data, self.rooms or {})
                 case "POST /api/entries":
+                    before = achievements.overview(con, me, [])
                     result["id"] = entries.create(con, data, me)
+                    result["earned"] = achievements.earned(before, achievements.overview(con, me, []))
                 case "PUT /api/entries/:id":
                     entries.update(con, item, data)
                 case "DELETE /api/entries/:id":

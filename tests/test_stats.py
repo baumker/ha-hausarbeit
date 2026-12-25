@@ -44,25 +44,30 @@ class DataTest(unittest.TestCase):
     def persons(self):
         return {person["id"]: person for person in self.overview()["persons"]}
 
+    def ranks(self, person, key):
+        return tuple(self.persons()[person]["ranks"][name][key] for name in ("month", "year"))
+
 
 class StatsTest(DataTest):
     def test_empty_household(self):
         result = self.overview()
-        self.assertEqual((result["months"], result["days"], result["since"]), ([], {}, None))
-        self.assertEqual([person["level"] for person in result["persons"]], [1, 1])
+        self.assertEqual((result["days"], result["since"]), ({}, None))
+        for name in stats.BOARDS:
+            self.assertEqual(result["boards"][name]["past"], [])
+            self.assertEqual([person["ranks"][name]["level"] for person in result["persons"]], [1, 1])
 
     def test_points_are_shared_and_ignore_the_duration(self):
         self.done("2026-03-10", [KIM, ALEX], duration=90)
         self.done("2026-03-10", [KIM])
-        self.assertEqual([self.persons()[p]["month"] for p in (KIM, ALEX)], [60, 20])
+        self.assertEqual([self.ranks(p, "points") for p in (KIM, ALEX)], [(60, 60), (20, 20)])
         self.assertEqual(self.overview()["days"], {"2026-03-10": {KIM: 85, ALEX: 45}})
 
     def test_removed_entries_do_not_count(self):
         entry = self.done("2026-02-10", [KIM])
-        self.assertEqual(self.persons()[KIM]["cups"], 1)
+        self.assertEqual(self.ranks(KIM, "cups"), (1, 0))
         with self.db.write() as con:
             entries.set_removed(con, entry, True)
-        self.assertEqual((self.persons()[KIM]["cups"], self.persons()[KIM]["points"]), (0, 0))
+        self.assertEqual((self.ranks(KIM, "cups"), self.ranks(KIM, "points")), ((0, 0), (0, 0)))
 
     def test_months_and_cups(self):
         for day, persons in (
@@ -72,23 +77,61 @@ class StatsTest(DataTest):
             ("2026-03-01", [ALEX]),
         ):
             self.done(day, persons)
-        months = self.overview()["months"]
-        self.assertEqual([(m["month"], m["winners"]) for m in months], [("2026-02", [KIM, ALEX]), ("2026-01", [KIM])])
-        persons = self.persons()
-        self.assertEqual([(persons[p]["cups"], persons[p]["month"]) for p in (KIM, ALEX)], [(2, 0), (1, 40)])
+        months = self.overview()["boards"]["month"]["past"]
+        self.assertEqual([(m["period"], m["winners"]) for m in months], [("2026-02", [KIM, ALEX]), ("2026-01", [KIM])])
+        self.assertEqual([self.ranks(p, "cups") for p in (KIM, ALEX)], [(2, 0), (1, 0)])
+        self.assertEqual([self.ranks(p, "points") for p in (KIM, ALEX)], [(0, 80), (40, 80)])
+
+    def test_a_new_year_starts_at_zero(self):
+        for _ in range(8):
+            self.done("2025-12-31", [KIM])
+        self.done("2026-01-01", [ALEX])
+        years = self.overview()["boards"]["year"]["past"]
+        self.assertEqual(years, [{"period": "2025", "points": {KIM: 320}, "winners": [KIM]}])
+        self.assertEqual([self.ranks(p, "points") for p in (KIM, ALEX)], [(0, 0), (0, 40)])
+        self.assertEqual((self.ranks(KIM, "cups"), self.ranks(ALEX, "cups")), ((1, 1), (1, 0)))
+        # Die Figuren aus dem alten Jahr bleiben freigeschaltet.
+        self.assertEqual((self.ranks(KIM, "stage"), self.ranks(KIM, "best_stage")), ((0, 0), (5, 1)))
+
+    def test_open_dashboards_survive_the_update(self):
+        """Karten von vor 0.12.0 lesen diese Felder, bis jemand Home Assistant neu lädt."""
+        self.done("2026-02-10", [KIM])
+        self.done("2026-03-10", [KIM])
+        result, kim = self.overview(), self.persons()[KIM]
+        self.assertEqual((kim["month"], kim["points"], kim["level"], kim["stage"], kim["cups"]), (40, 80, 2, 0, 1))
+        self.assertEqual((kim["level_start"], kim["level_end"]), (50, 150))
+        self.assertEqual(result["months"][0]["month"], "2026-02")
+        self.assertEqual(result["stages"][0]["title"], "Staubquappe")
 
     def test_heatmap_starts_on_a_monday(self):
         self.done("2025-09-14", [KIM])
         self.done("2025-09-15", [KIM])
         self.assertEqual(self.overview()["since"], "2025-09-15")
-        self.assertEqual(self.persons()[KIM]["points"], 80)
+        self.assertEqual(self.overview()["boards"]["year"]["past"][0]["points"], {KIM: 80})
 
     def test_levels(self):
-        for points, level, stage in ((0, 1, 0), (99, 1, 0), (100, 2, 0), (299, 2, 0), (300, 3, 1), (17100, 19, 9)):
-            result = stats.level(points)
-            self.assertEqual((result["level"], result["stage"]), (level, stage), points)
-            self.assertTrue(result["level_start"] <= points < result["level_end"])
-        self.assertEqual(stats.level(10**6)["stage"], 9)
+        for points, level, stage in ((0, 1, 0), (49, 1, 0), (50, 2, 0), (149, 2, 0), (150, 3, 1), (8550, 19, 9)):
+            # Im Monat kostet alles ein Zehntel.
+            for board, value in ((stats.BOARDS["year"], points), (stats.BOARDS["month"], points // 10)):
+                result = stats.level(value, board)
+                self.assertEqual((result["level"], result["stage"]), (level, stage), value)
+                self.assertTrue(result["level_start"] <= value < result["level_end"])
+        self.assertEqual(stats.level(10**6, stats.BOARDS["year"])["stage"], 9)
+        starts = [stage["points"] for stage in self.overview()["boards"]["month"]["stages"]]
+        self.assertEqual(starts, [0, 15, 50, 105, 180, 275, 390, 525, 680, 855])
+
+    def test_history_adds_up_within_a_year(self):
+        for day in ("2025-12-31", "2026-01-05", "2026-03-10"):
+            self.done(day, [KIM])
+        self.done("2026-03-10", [KIM, ALEX])
+        self.assertEqual(
+            [(entry["month"], entry["points"], entry["total"]) for entry in self.overview()["history"]],
+            [
+                ("2025-12", {KIM: 40}, {KIM: 40}),
+                ("2026-01", {KIM: 40}, {KIM: 40}),
+                ("2026-03", {KIM: 60, ALEX: 20}, {KIM: 100, ALEX: 20}),
+            ],
+        )
 
 
 class ImageTest(DataTest):
@@ -103,14 +146,26 @@ class ImageTest(DataTest):
             self.assertEqual(list(images.versions(con)), [11])
 
     def test_every_stage_has_a_figure(self):
-        names = [f"/figures/{slot}.png" for slot in range(1, len(stats.STAGES) + 2)]
+        slots = []
+        for board in self.overview()["boards"].values():
+            slots += [stage["slot"] for stage in board["stages"]] + [board["cup"]]
+        self.assertEqual(slots, list(images.SLOTS))
+        names = [f"/figures/{slot}.png" for slot in slots]
         self.assertEqual([name for name in server.STATIC if name.startswith("/figures/")], names)
         for name in names:
             images.check((server.WEB / name[1:]).read_bytes())
 
+    def test_images_from_before_the_yearly_board_stay_with_the_month(self):
+        self.save(4, PNG)
+        self.save(15, PNG)
+        result = self.overview()
+        self.assertEqual(list(result["images"]), [4, 15])
+        self.assertEqual(result["boards"]["month"]["stages"][3]["slot"], 4)
+        self.assertEqual(result["boards"]["year"]["stages"][3]["slot"], 15)
+
     def test_only_small_pngs(self):
         large = PNG[:16] + (257).to_bytes(4) + PNG[20:]
-        for slot, png in ((0, PNG), (12, PNG), (1, b"<svg>"), (1, b""), (1, large), (1, PNG + bytes(images.MAX_BYTES))):
+        for slot, png in ((0, PNG), (23, PNG), (1, b"<svg>"), (1, b""), (1, large), (1, PNG + bytes(images.MAX_BYTES))):
             with self.assertRaises(Rejected):
                 self.save(slot, png)
         with self.assertRaises(Rejected), self.db.write() as con:
@@ -156,13 +211,13 @@ class TransferTest(DataTest):
         for person in old["tables"]["persons"]:
             del person["phone"], person["reminded_on"]
         del old["tables"]["places"]
-        for column in ("season_start", "season_end", "first_due", "weekdays", "month_day", "fixed_since"):
+        for column in ("season_start", "season_end", "first_due", "weekdays", "month_day", "fixed_since", "planned_at"):
             del old["tables"]["tasks"][0][column]
         old["tables"]["tasks"][0]["category"] = "Bad"
         self.load(old)
         with self.db.read() as con:
             self.assertEqual(tasks.list_tasks(con)[0]["places"], ["Bad"])
-        self.assertEqual(self.persons()[KIM]["points"], 20)
+        self.assertEqual(self.ranks(KIM, "points"), (20, 20))
 
     def test_bad_files_change_nothing(self):
         before = self.current()["tables"]
@@ -190,6 +245,8 @@ class TransferTest(DataTest):
             broken(lambda d: rows(d, "tasks").update(season_start=4)),
             broken(lambda d: rows(d, "tasks").update(season_start=4, season_end=13)),
             broken(lambda d: rows(d, "tasks").update(first_due="bald")),
+            broken(lambda d: rows(d, "tasks").update(planned_at="2026-03-09T12:00:00+00:00")),
+            broken(lambda d: rows(d, "tasks").update(planned_at="bald", first_due="2026-03-09")),
             broken(lambda d: rows(d, "tasks").update(weekdays=1)),
             broken(lambda d: rows(d, "tasks").update(weekdays=128, first_due="2026-03-09", fixed_since="2026-03-09")),
             broken(lambda d: rows(d, "tasks").update(month_day=1, first_due="2026-04-01", fixed_since="bald")),

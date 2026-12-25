@@ -1,4 +1,6 @@
+import { announce, badge } from "./achievements.js";
 import { api } from "./api.js";
+import { celebrate, tick } from "./celebrate.js";
 import { editEntry, editTask, openStarter, openTask, restoreFocus } from "./dialogs.js";
 import { showToast } from "./dom.js";
 import { renderHistory } from "./history.js";
@@ -16,6 +18,7 @@ let place = "";
 let restingOpen = false;
 let stats;
 let choice = { board: "month", who: "all", period: "week", past: false };
+let settling;
 let history = { entries: [], more: false, removed: false };
 
 const historyPath = (before) =>
@@ -38,6 +41,7 @@ function render() {
 }
 
 async function reload() {
+  clearTimeout(settling);
   state = await api("GET", "state");
   if (tab === "history") history = { ...history, ...(await api("GET", historyPath())) };
   if (tab === "level") stats = await api("GET", "stats");
@@ -56,9 +60,18 @@ const guarded = (action) => async (...args) => {
   }
 };
 
-async function announceDone(task, { id }) {
-  await reload();
-  showToast(`${task.title} erledigt`, {
+// Die Liste ordnet sich erst neu, wenn kurz nichts mehr abgehakt wurde. So springt beim schnellen Abhaken nichts weg.
+function announceDone(task, { id, earned }) {
+  const check = document.querySelector(`#task-${task.id} ~ .check`);
+  if (check) {
+    check.classList.add("done");
+    check.disabled = true;
+  }
+  celebrate(check);
+  clearTimeout(settling);
+  settling = setTimeout(guarded(reload), 900);
+  showToast(announce(task.title, earned), {
+    pictures: earned?.map(badge),
     label: "Rückgängig",
     run: guarded(async () => {
       await api("DELETE", `entries/${id}`);
@@ -77,8 +90,9 @@ const taskActions = {
   },
   complete: async (task, button) => {
     button.disabled = true;
+    tick();
     try {
-      await announceDone(task, await api("POST", "entries", { task: task.id }));
+      announceDone(task, await api("POST", "entries", { task: task.id }));
     } catch (error) {
       button.disabled = false;
       showToast(error.message);
@@ -118,7 +132,7 @@ const levelActions = {
     document.getElementById(focused)?.focus({ preventScroll: true });
   },
   remember: (change) => Object.assign(choice, change),
-  images: () => openImages(stats, reload),
+  images: () => openImages(stats, choice.board, reload),
 };
 
 document.querySelector("#add").addEventListener("click", taskActions.add);

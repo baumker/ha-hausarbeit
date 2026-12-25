@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.13.0
+
+- Achievements unter „Level“: zwölf Abzeichen, sieben davon in Bronze, Silber und Gold. Euer bisheriger Verlauf zählt mit.
+- Dazu geheime Achievements, die erst erscheinen, wenn ihr sie entdeckt.
+
+## 0.12.0
+
+- Zwei Ranglisten: eine für den Monat und eine für das Jahr. Die Jahresliste ersetzt die ewige und startet jeden 1. Januar neu.
+- Monat und Jahr haben eigene Level. Für jede Stufe braucht es im Jahr halb so viele Punkte wie bisher, im Monat ein Zehntel davon.
+- Verlauf für das Jahr: Punkte und Stand Monat für Monat, auch für frühere Jahre.
+- Zehn neue Weltraum-Figuren und ein Pokal für das Jahr. Die bisherigen Figuren gehören zum Monat, einmal freigeschaltete bleiben in der Sammlung.
+- Der Verlauf, alle Punkte, Pokale und eigenen Bilder bleiben erhalten. Karten, die „Ewig“ zeigten, zeigen jetzt das Jahr.
+
+## 0.11.0
+
+- Beim Abhaken gibt es ein kleines Pixel-Feuerwerk, und das Handy vibriert mit. Wer Animationen am Gerät abgeschaltet hat, spürt nur die Vibration.
+- Die Aufgabe bleibt nach dem Abhaken kurz durchgestrichen stehen. Die Liste ordnet sich erst neu, wenn du mit dem Abhaken fertig bist.
+
+## 0.10.0
+
+- „Wie oft?“ ist einfacher: jede Woche an gewählten Wochentagen, jeden Monat oder jedes Jahr an einem Tag oder alle X Tage. Bei „alle X Tage“ wählst du jetzt auch den ersten Tag.
+- Bestehende Aufgaben behalten ihren Turnus, ihre Termine und ihren Verlauf. Was es nicht mehr zur Auswahl gibt, etwa „alle 2 Wochen am Dienstag“, läuft unverändert weiter und steht beim Bearbeiten als „Wie bisher“ da.
+
 ## 0.9.1
 
 - Eigenes Symbol und Logo, im App Store und oben in der App.

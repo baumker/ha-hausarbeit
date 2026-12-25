@@ -7,6 +7,7 @@ Alle, die mitmachen, öffnen die App einmal mit dem eigenen Benutzer. Danach ste
 ## Abhaken
 
 - **Haken antippen:** Die Aufgabe gilt als jetzt von dir erledigt. „Rückgängig“ erscheint für einige Sekunden.
+- **Feuerwerk und Vibration:** Beides kommt bei jedem Abhaken in der App, vibrieren können nur Android-Handys. Sind am Gerät Animationen abgeschaltet, bleibt es bei der Vibration.
 - **Aufgabe antippen:** Hier trägst du etwas nach, wählst mehrere Personen oder änderst Dauer und Notiz. Auch das Bearbeiten der Aufgabe liegt hier.
 - **Balken:** Frisch erledigt ist er voll, am Fälligkeitstag leer.
 - **Verlauf:** Jeden Eintrag kannst du ändern, löschen und wieder zurückholen.
@@ -15,20 +16,21 @@ Alle, die mitmachen, öffnen die App einmal mit dem eigenen Benutzer. Danach ste
 
 Bei jeder Aufgabe wählst du unter „Wie oft?“, wann sie dran ist:
 
-| Auswahl | Beispiel | Fällig |
+| Auswahl | Du wählst | Fällig |
 |---|---|---|
-| An festen Wochentagen | jeden Montag, alle 2 Wochen am Di und Fr | an diesen Tagen, alle 1 bis 12 Wochen |
-| An einem festen Tag im Monat | jeden Monat am 1., alle 3 Monate am letzten Tag | an diesem Tag, alle 1 bis 12 Monate |
-| Einige Tage nach dem letzten Mal | alle 2 Wochen | so viele Tage nach dem letzten Abhaken, neue Aufgaben sofort |
-| Bei Bedarf | | nie |
+| Jede Woche | einen oder mehrere Wochentage | jede Woche an diesen Tagen |
+| Jeden Monat | einen Tag oder den letzten | jeden Monat an diesem Tag |
+| Jedes Jahr | Tag und Monat | jedes Jahr an diesem Tag |
+| Alle X Tage | die Anzahl der Tage und den ersten Tag | zuerst am gewählten Tag, danach so viele Tage nach dem letzten Abhaken |
 
-Für feste Tage gilt:
+Für „Jede Woche“, „Jeden Monat“ und „Jedes Jahr“ gilt:
 
 - **Nicht geschafft:** Die Aufgabe bleibt fällig, bis jemand sie abhakt. Einmal abhaken holt alles Verpasste nach.
 - **Zu spät abgehakt:** Der nächste Termin bleibt, wo er ist.
 - **Früher abgehakt:** Das gilt schon für den nächsten Termin, wenn er näher liegt als der letzte. Machst du die Montagsaufgabe am Samstag, ist sie am Montag nicht noch einmal dran.
-- **Kurze Monate:** Gibt es den 29., 30. oder 31. nicht, gilt der letzte Tag des Monats.
-- **Alle paar Wochen oder Monate:** Unter „Nächstes Mal“ wählst du, mit welchem Termin es losgeht.
+- **Kurze Monate:** Gibt es den gewählten Tag nicht, gilt der letzte Tag des Monats.
+
+Aufgaben aus früheren Versionen können einen Turnus haben, der nicht mehr zur Auswahl steht, etwa „Alle 2 Wochen am Dienstag“ oder „Alle 3 Monate am 1.“. Auch „Schnee räumen“ aus dem Startset ist nur bei Bedarf dran. Solche Aufgaben laufen unverändert weiter. Beim Bearbeiten steht ihr Turnus als „Wie bisher“ da, bis du etwas anderes wählst.
 
 ## Startset
 
@@ -61,11 +63,36 @@ Unter ⚙ stellst du die Uhrzeit ein und wählst für jede Person ihr Handy. Zur
 ## Level
 
 - **Punkte:** Eine Minute Aufwand gibt einen Punkt. Es zählt der Aufwand, der bei der Aufgabe steht, nicht die eingetragene Dauer. Wer etwas zusammen macht, teilt sich die Punkte.
-- **Stufen:** Jedes Level kostet 100 Punkte mehr als das vorige. Alle zwei Level gibt es eine neue Figur. Punkte verfallen nicht.
-- **Rangliste:** Sie startet jeden Monat neu. Wer vorne liegt, bekommt am Monatsende einen Pokal, bei Gleichstand alle Ersten. Die ewige Liste zählt alles.
+- **Monat und Jahr:** Beide zählen dieselben Punkte, haben aber eigene Level, Figuren und Pokale. Oben schaltest du zwischen ihnen um. Der Monat startet an jedem Ersten neu, das Jahr am 1. Januar.
+- **Stufen:** Jedes Level kostet im Monat 5 Punkte mehr als das vorige, im Jahr 50. Die höchste Figur gibt es im Monat ab 855 Punkten, im Jahr ab 8.550. Alle zwei Level gibt es eine neue Figur. Einmal freigeschaltete Figuren bleiben in deiner Sammlung.
+- **Rangliste:** Wer am Ende des Monats oder Jahres vorne liegt, bekommt einen Pokal, bei Gleichstand alle Ersten. Frühere Monate und Jahre stehen unter der Liste.
+- **Verlauf:** In der Jahresansicht siehst du die Punkte Monat für Monat. Tippst du auf einen Monat, erscheint der Stand von damals mit der passenden Figur.
 - **Aktivität und Wochentage:** Sie zeigen die eingetragenen Minuten der letzten 26 Wochen.
 
-Die Figuren und der Pokal sind schon dabei. Unter „Eigene Bilder“ kannst du sie durch andere ersetzen und auch wieder zurückwechseln. Wählst du mehrere auf einmal, bestimmt die Nummer im Dateinamen den Platz, etwa `04.png`, und `pokal.png` ist der Pokal. Größere Bilder verkleinert die App auf 256 × 256 Pixel. Die Bilder bleiben auf deinem Home Assistant.
+### Achievements
+
+Tippe unter „Level“ auf ein Achievement, dann siehst du, was dafür fehlt. Es zählt nur, was du erledigt hast, auch rückwirkend. Welche Aufgaben ihr angelegt habt und ob sie aus dem Startset stammen, ist egal.
+
+| Achievement | Dafür brauchst du |
+|---|---|
+| Erster Hüpfer | die erste erledigte Aufgabe |
+| Fleißiger Frosch | 10, 50 oder 250 Aufgaben |
+| Dranbleiber | 4, 12 oder 26 Wochen in Folge jede Woche etwas |
+| Zeitopfer | 5, 25 oder 100 Stunden, zusammen Erledigtes wird geteilt |
+| Zimmerreise | 2, 4 oder 6 Räume. Es zählen Aufgaben, die zu genau einem Raum gehören |
+| Alleskönner | 5, 10 oder 20 verschiedene Aufgaben |
+| Teichgemeinschaft | 5, 20 oder 50 Mal etwas zusammen erledigt |
+| Pokalsammler | 1, 3 oder 6 Pokale für einen Monat |
+| Putzanfall | 3 Aufgaben an einem Tag |
+| Endgegner | 1 Stunde an einer Aufgabe |
+| Frühquappe | etwas zwischen 4 und 7 Uhr |
+| Nachtfrosch | etwas zwischen 22 und 4 Uhr |
+
+Außerdem gibt es geheime Achievements. Sie erscheinen erst, wenn du sie entdeckt hast. Löschst du Einträge im Verlauf, kann ein Achievement wieder verschwinden.
+
+### Eigene Bilder
+
+Die Figuren und Pokale sind schon dabei. Unter „Eigene Bilder“ kannst du die Bilder für den gewählten Zeitraum durch andere ersetzen und auch wieder zurückwechseln. Wählst du mehrere auf einmal, bestimmt die Nummer im Dateinamen den Platz, etwa `04.png`, und `pokal.png` ist der Pokal. Größere Bilder verkleinert die App auf 256 × 256 Pixel. Die Bilder bleiben auf deinem Home Assistant.
 
 ## Dashboard-Karten
 
@@ -74,8 +101,8 @@ Unter ⚙ tippst du auf **Karten einrichten** und lädst danach Home Assistant e
 | Karte | Zeigt | Einstellungen |
 |---|---|---|
 | Aufgaben | was dran ist, mit Haken und „Rückgängig“ | ein Raum, Vorschau in Tagen, beim Abhaken fragen, wer es war |
-| Level | Figur, Punkte und Fortschritt | eine feste Person statt der angemeldeten |
-| Rangliste | dieser Monat, ewige Liste und frühere Monate | welche Liste zuerst erscheint |
+| Level | Figur, Punkte und Fortschritt | eine feste Person statt der angemeldeten, Monat oder Jahr |
+| Rangliste | dieser Monat, dieses Jahr und frühere | welche Liste zuerst erscheint |
 | Aktivität | Heatmap der letzten 26 Wochen | keine |
 
 - **Wer hat abgehakt?** Die Karte schreibt die Aufgabe dem Konto gut, das in Home Assistant angemeldet ist. Hat dieses Konto die App noch nie geöffnet, etwa das eines Tablets an der Wand, fragt die Karte nach der Person. Das Konto taucht dadurch nicht in der Rangliste auf.
