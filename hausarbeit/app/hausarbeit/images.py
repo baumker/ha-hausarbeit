@@ -1,4 +1,4 @@
-"""Eigene Bilder für die zehn Stufen und den Pokal. Sie liegen in der Datenbank und damit im Backup."""
+"""Eigene Bilder für die Stufen und Pokale von Monat und Jahr. Sie liegen in der Datenbank und damit im Backup."""
 
 import base64
 import binascii
@@ -6,7 +6,7 @@ import binascii
 from . import clock
 from .errors import Rejected
 
-CUP = 11  # Platz 1 bis 10 sind die Stufen
+SLOTS = range(1, 23)  # 1 bis 10 Stufen im Monat, 11 Monatspokal, 12 bis 21 Stufen im Jahr, 22 Jahrespokal
 MAX_SIDE = 256
 MAX_BYTES = 300 * 1024
 
@@ -23,7 +23,7 @@ def load(con, slot: int) -> bytes:
 
 
 def save(con, slot: int, data: dict):
-    if not 1 <= slot <= CUP:
+    if slot not in SLOTS:
         raise Rejected("Diesen Platz gibt es nicht", 404)
     try:
         png = base64.b64decode(data.get("png"), validate=True)

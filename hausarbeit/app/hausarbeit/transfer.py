@@ -117,7 +117,7 @@ def _check(con):
         if not PHONE.fullmatch(phone):
             raise ValueError("Handy ist ungültig")
     for row in con.execute("SELECT slot, png FROM images"):
-        if not 1 <= row["slot"] <= images.CUP:
+        if row["slot"] not in images.SLOTS:
             raise ValueError("Bild hat keinen Platz")
         images.check(row["png"])
     saved = settings.load(con)

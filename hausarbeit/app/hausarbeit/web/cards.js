@@ -199,11 +199,15 @@ class TasksCard extends Card {
   }
 }
 
+const PERIODS = [{ value: "month", label: "Dieser Monat" }, { value: "year", label: "Dieses Jahr" }];
+// „total“ steht in Karten von vor 0.11.0 und hieß „Ewig“.
+const boardOf = ({ board }) => (["year", "total"].includes(board) ? "year" : "month");
+
 class LevelCard extends Card {
   static getConfigForm = () =>
     form(
-      [select("person", (sources.stats.data?.persons ?? []).map(({ id, name }) => ({ value: String(id), label: name })))],
-      { person: "Person" },
+      [select("person", (sources.stats.data?.persons ?? []).map(({ id, name }) => ({ value: String(id), label: name }))), select("board", PERIODS)],
+      { person: "Person", board: "Zeitraum" },
       { person: "Leer zeigt die Karte allen ihr eigenes Level." },
     );
 
@@ -211,7 +215,7 @@ class LevelCard extends Card {
     const { person } = this.config;
     const shown = stats.persons.find(({ id }) => id === (person ? Number(person) : stats.me));
     if (!shown) return [h("p", { className: "muted" }, "Öffne einmal die App Hausarbeit, dann erscheint hier dein Level.")];
-    return [person && h("h2", {}, shown.name), hero(stats, shown)];
+    return [person && h("h2", {}, shown.name), hero(stats, shown, boardOf(this.config))];
   }
 
   getCardSize() {
@@ -222,12 +226,12 @@ class LevelCard extends Card {
 class RankingCard extends Card {
   static getConfigForm = () =>
     form(
-      [select("board", [{ value: "month", label: "Dieser Monat" }, { value: "total", label: "Ewig" }])],
+      [select("board", PERIODS)],
       { board: "Zuerst anzeigen" },
     );
 
   setConfig(config) {
-    this.choice = { board: config.board === "total" ? "total" : "month", past: false };
+    this.choice = { board: boardOf(config), past: false, ownSwitch: true };
     super.setConfig(config);
   }
 
@@ -268,7 +272,7 @@ async function stylesheet(name) {
 const CARDS = [
   ["hausarbeit-aufgaben", TasksCard, "Hausarbeit: Aufgaben", "Was dran ist, mit Haken zum Abhaken"],
   ["hausarbeit-level", LevelCard, "Hausarbeit: Level", "Figur, Punkte und Fortschritt"],
-  ["hausarbeit-rangliste", RankingCard, "Hausarbeit: Rangliste", "Punkte in diesem Monat und insgesamt"],
+  ["hausarbeit-rangliste", RankingCard, "Hausarbeit: Rangliste", "Punkte in diesem Monat und in diesem Jahr"],
   ["hausarbeit-aktivitaet", ActivityCard, "Hausarbeit: Aktivität", "Heatmap der letzten 26 Wochen"],
 ];
 

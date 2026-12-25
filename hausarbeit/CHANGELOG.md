@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+
+- Zwei Ranglisten: eine für den Monat und eine für das Jahr. Die Jahresliste ersetzt die ewige und startet jeden 1. Januar neu.
+- Monat und Jahr haben eigene Level. Im Monat reicht für jede Stufe ein Zehntel der Punkte, die im Jahr nötig sind.
+- Zehn neue Weltraum-Figuren und ein Pokal für das Jahr. Die bisherigen Figuren gehören zum Monat, einmal freigeschaltete bleiben in der Sammlung.
+- Der Verlauf, alle Punkte, Pokale und eigenen Bilder bleiben erhalten. Karten, die „Ewig“ zeigten, zeigen jetzt das Jahr.
+
 ## 0.10.0
 
 - „Wie oft?“ ist einfacher: jede Woche an gewählten Wochentagen, jedes Jahr an einem Tag oder alle X Tage. Bei „alle X Tage“ wählst du jetzt auch den ersten Tag.
